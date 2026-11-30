@@ -9,6 +9,16 @@
 
 [![Download latest APK](https://img.shields.io/badge/DOWNLOAD-LATEST%20APK-238636?style=for-the-badge&logo=android&logoColor=white)](../../releases/latest)
 
+<p align="center">
+  <img src="screenshots/scan.png" width="220" />
+  <img src="screenshots/import.png" width="220" />
+  <img src="screenshots/send.png" width="220" />
+</p>
+
+<p align="center">
+  <img src="screenshots/settings.png" width="220" />
+  <img src="screenshots/history.png" width="220" />
+</p>
 
 [Report a Bug](../../issues/new/choose) ·
 [Request a Feature](../../issues/new/choose) ·
@@ -33,19 +43,6 @@ GymMane Scanner is a tiny Android app that turns the barcode on any food package
 - 🚫 **No trackers, no ads**
 - ⚡ **Fast**: scan, check, send
 - 🪶 **Simple**: it does one thing and does it well
-
----
-
-## 📸 Screenshots
-
-| Scan | Product |
-|:---:|:---:|
-| <img src="screenshots/scan.png" width="300" /> | <img src="screenshots/product.png" width="300" /> |
-| **Import to GymMane** | **Settings** |
-| <img src="screenshots/share.png" width="300" /> | <img src="screenshots/settings.png" width="300" /> |
-| **Scan history** | |
-| <img src="screenshots/history.png" width="300" /> | |
-
 
 ---
 
