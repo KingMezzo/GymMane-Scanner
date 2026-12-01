@@ -5,6 +5,8 @@ import java.math.RoundingMode
 
 enum class QuantityUnit(val symbol: String) { G("g"), ML("ml") }
 
+enum class ServingSource { UNKNOWN, OFF, PACKAGING, PRESET, STANDARD, USER }
+
 data class Nutrients(
     val kcal: Double? = null,
     val protein: Double? = null,
@@ -20,12 +22,20 @@ data class Nutrients(
     val polyunsaturated: Double? = null,
     val cholesterol: Double? = null,
 ) {
-    fun scaled(factor: Double) = Nutrients(
-        kcal?.times(factor), protein?.times(factor), carbs?.times(factor),
-        fat?.times(factor), fiber?.times(factor), sugar?.times(factor), sodium?.times(factor),
-        salt?.times(factor), saturated?.times(factor), trans?.times(factor),
-        monounsaturated?.times(factor), polyunsaturated?.times(factor), cholesterol?.times(factor),
-    )
+    private fun values() = listOf(kcal, protein, carbs, fat, fiber, sugar, sodium,
+        salt, saturated, trans, monounsaturated, polyunsaturated, cholesterol)
+
+    fun scaled(factor: Double): Nutrients {
+        fun scale(value: Double?): Double? = value?.takeIf { it.isFinite() && it >= 0 }
+            ?.takeIf { factor.isFinite() && factor > 0 }?.times(factor)?.takeIf { it.isFinite() }
+        return Nutrients(scale(kcal), scale(protein), scale(carbs), scale(fat), scale(fiber),
+            scale(sugar), scale(sodium), scale(salt), scale(saturated), scale(trans),
+            scale(monounsaturated), scale(polyunsaturated), scale(cholesterol))
+    }
+
+    fun canScale(factor: Double): Boolean = factor.isFinite() && factor > 0 &&
+        values().all { it == null || (it.isFinite() && it >= 0 && (it * factor).isFinite()) }
+
     fun withFallback(other: Nutrients) = Nutrients(
         kcal ?: other.kcal, protein ?: other.protein, carbs ?: other.carbs,
         fat ?: other.fat, fiber ?: other.fiber, sugar ?: other.sugar, sodium ?: other.sodium,
@@ -53,18 +63,26 @@ data class Product(
     val manual: Boolean = false,
     val fetchedAt: Long = System.currentTimeMillis(),
     val nameKnown: Boolean = true,
+    val servingSource: ServingSource = ServingSource.UNKNOWN,
+    val categoryTags: List<String> = emptyList(),
 ) {
     fun nutrients(portion: Boolean, amount: Double? = servingAmount): Nutrients {
-        if (!portion) return per100
-        if (amount == null) return perServing
+        if (!portion) return per100.scaled(1.0)
+        if (amount == null) return perServing.scaled(1.0)
+        if (!amount.isFinite() || amount <= 0) return Nutrients()
         val scaled = per100.scaled(amount / 100.0)
-        return if (amount == servingAmount) scaled.withFallback(perServing) else scaled
+        return if (amount == servingAmount) scaled.withFallback(perServing.scaled(1.0)) else scaled
     }
 }
 
 /** Numeric clipboard values deliberately omit units and grouping separators. */
-fun formatNumber(value: Double): String = BigDecimal.valueOf(value)
-    .setScale(4, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().replace('.', ',')
+fun formatNumber(value: Double): String {
+    if (!value.isFinite()) return "—"
+    val decimal = BigDecimal.valueOf(value)
+    val rounded = decimal.setScale(4, RoundingMode.HALF_UP)
+    return (if (value != 0.0 && rounded.signum() == 0) decimal else rounded)
+        .stripTrailingZeros().toPlainString().replace('.', ',')
+}
 
 fun parseNumber(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()
     ?.takeIf { it.isFinite() && it >= 0 }

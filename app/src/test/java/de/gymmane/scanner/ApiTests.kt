@@ -23,7 +23,7 @@ class ApiTests {
         assertTrue(request.getHeader("User-Agent")!!.startsWith("GymManeScanner/"))
         assertEquals("de", request.requestUrl!!.queryParameter("lc"))
         val fields = request.requestUrl!!.queryParameter("fields")!!.split(',')
-        assertTrue(fields.containsAll(listOf("serving_size", "serving_quantity", "quantity", "product_quantity", "packagings")))
+        assertTrue(fields.containsAll(listOf("serving_size", "serving_quantity", "quantity", "product_quantity", "packagings", "categories_tags")))
     }
 
     @Test fun `HTTP 404 becomes product not found`() = runTest {

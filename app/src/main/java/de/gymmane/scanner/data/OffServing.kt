@@ -2,12 +2,13 @@ package de.gymmane.scanner.data
 
 import de.gymmane.scanner.domain.QuantityUnit
 import de.gymmane.scanner.domain.Serving
+import de.gymmane.scanner.domain.ServingSource
 import org.json.JSONObject
 
 /** OFF's serving_size is free text; packaging quantities describe individual containers. */
 internal object OffServing {
     data class Result(val label: String?, val amount: Double?, val unit: QuantityUnit,
-        val nutritionAmount: Double?)
+        val nutritionAmount: Double?, val source: ServingSource)
     private data class Container(val name: String, val quantity: Serving.Quantity)
 
     private fun JSONObject.text(key: String) = optString(key, "").trim().takeIf { it.isNotBlank() && it != "null" }
@@ -29,7 +30,10 @@ internal object OffServing {
             ?: QuantityUnit.ML.takeIf { p.text("nutrition_data_per") == "100ml" }
         val servingSymbol = p.text("serving_quantity_unit")
             ?: parsed?.unit?.symbol ?: productUnit?.symbol ?: "g"
-        val serving = Serving.quantity(p.positive("serving_quantity"), servingSymbol) ?: parsed
+        val structured = Serving.quantity(p.positive("serving_quantity"), servingSymbol)
+        val conflict = Serving.hasAmbiguousQuantity(raw) ||
+            (structured != null && parsed != null && !Serving.matches(structured, parsed))
+        val serving = if (conflict) null else structured ?: parsed
         val unit = productUnit ?: serving?.unit ?: QuantityUnit.G
         val nutritionAmount = serving?.takeIf { it.unit == unit }?.amount
         val label = Serving.label(raw)
@@ -41,14 +45,14 @@ internal object OffServing {
         // A container is a portion only when the serving is the same size. Do not turn
         // an unspecified serving or unknown per-serving nutrition into the whole pack.
         if (nutritionAmount != null) return Result(label ?: matched ?: Serving.DEFAULT_NAME,
-            nutritionAmount, unit, nutritionAmount)
+            nutritionAmount, unit, nutritionAmount, ServingSource.OFF)
         if (raw == null && !hasServingNutrients) {
             val container = containers.distinct().singleOrNull()
             if (container != null && (productUnit == null || container.quantity.unit == productUnit)) {
-                return Result(container.name, container.quantity.amount, container.quantity.unit, null)
+                return Result(container.name, container.quantity.amount, container.quantity.unit, null, ServingSource.PACKAGING)
             }
         }
-        return Result(label, null, unit, null)
+        return Result(label, null, unit, null, ServingSource.OFF)
     }
 
     private fun containers(p: JSONObject, productUnit: QuantityUnit?): List<Container> {
@@ -63,7 +67,7 @@ internal object OffServing {
                 val count = part.positive("number_of_units")?.takeIf { it % 1.0 == 0.0 }
                 val amount = Serving.quantity(part.positive("quantity_per_unit_value"), part.text("quantity_per_unit_unit"))
                     ?: Serving.parseQuantity(part.text("quantity_per_unit"))
-                    ?: total?.let { quantity -> count?.let { Serving.Quantity(quantity.amount / it, quantity.unit) } }
+                    ?: total?.let { quantity -> count?.let { Serving.quantity(quantity.amount / it, quantity.unit.symbol) } }
                     ?: continue
                 add(Container(name, amount))
             }

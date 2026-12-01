@@ -6,11 +6,24 @@ import de.gymmane.scanner.domain.*
 import de.gymmane.scanner.ui.ProductScreen
 import de.gymmane.scanner.ui.theme.GymManeTheme
 import org.junit.Assert.*
+import org.junit.Before
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import de.gymmane.scanner.i18n.T
 import org.junit.Rule
 import org.junit.Test
 
 class ProductUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Before fun configureLanguage() {
+        T.configure(InstrumentationRegistry.getInstrumentation().targetContext, "de")
+    }
+
+    private fun choose(kind: PortionKind) {
+        compose.onNodeWithTag("portion_selector").performScrollTo().performClick()
+        compose.onNodeWithTag("portion_option_" + kind.name).performScrollTo().performClick()
+    }
 
     @Test fun copiesExactNumbersAndRecalculatesPortion() {
         var copied = ""
@@ -31,5 +44,73 @@ class ProductUiTest {
         compose.setContent { GymManeTheme { ProductScreen(fixture, true, false, null, { _, _ -> }, {}, {}, {}) } }
         compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithContentDescription("kcal kopieren").performScrollTo().assertIsEnabled()
+    }
+    @Test fun glassPresetCountAndInvalidAmountUpdateValuesAndSendState() {
+        var copied = ""
+        val p = Product("drink", name = "Fixture", unit = QuantityUnit.ML,
+            categoryTags = listOf("en:beverages"), per100 = Nutrients(100.0, 4.0, 10.0, 2.0))
+        compose.setContent { GymManeTheme {
+            ProductScreen(p, true, false, null, { _, value -> copied = value }, {}, {}, {}, { _, _ -> })
+        } }
+        choose(PortionKind.GLASS)
+        compose.onNodeWithText("Preset · Schätzwert").assertExists()
+        compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("8", copied) }
+        compose.onNodeWithText("Anzahl").performScrollTo().performTextReplacement("2")
+        compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("16", copied) }
+        compose.onNodeWithText("Anzahl").performScrollTo().performTextReplacement("0")
+        compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
+        choose(PortionKind.STANDARD)
+        compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("4", copied) }
+        compose.onNodeWithText("An GymMane senden").assertIsEnabled()
+    }
+
+    @Test fun spoonWeightIsRequiredAndRestoredWithoutLeakingToOtherPresets() {
+        val restoration = StateRestorationTester(compose)
+        var sent: Product? = null
+        val p = Product("honey", name = "Fixture", categoryTags = listOf("en:honeys"),
+            per100 = Nutrients(100.0, 4.0, 10.0, 2.0))
+        restoration.setContent { GymManeTheme {
+            ProductScreen(p, true, false, null, { _, _ -> }, {}, {}, {}, { selected, _ -> sent = selected })
+        } }
+        choose(PortionKind.TEASPOON)
+        compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
+        compose.onNodeWithText("Menge je TL").performScrollTo().performTextReplacement("7")
+        choose(PortionKind.TABLESPOON)
+        compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
+        choose(PortionKind.TEASPOON)
+        compose.onNodeWithText("Menge je TL").performScrollTo().assertTextContains("7")
+        compose.onNodeWithText("Anzahl").performScrollTo().performTextReplacement("2")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("An GymMane senden").performClick()
+        compose.runOnIdle {
+            assertEquals(14.0, sent!!.servingAmount!!, 0.0)
+            assertEquals(ServingSource.USER, sent!!.servingSource)
+            assertTrue(sent!!.servingLabel!!.contains("ca."))
+            assertEquals(p.per100, sent!!.per100)
+        }
+    }
+
+    @Test fun originalNutrientsWithoutWeightCannotBeReusedForCustomAmount() {
+        val p = Product("unknown", name = "Fixture", servingLabel = "1 Stück",
+            servingSource = ServingSource.OFF, perServing = Nutrients(protein = 6.0))
+        compose.setContent { GymManeTheme { ProductScreen(p, true, false, null, { _, _ -> }, {}, {}, {}) } }
+        choose(PortionKind.ORIGINAL)
+        compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().assertIsEnabled()
+        choose(PortionKind.CUSTOM)
+        compose.onNodeWithText("Menge in g").performScrollTo().performTextReplacement("200")
+        compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test fun presetsAndSourceAreLocalizedInEnglish() {
+        T.configure(InstrumentationRegistry.getInstrumentation().targetContext, "en")
+        val p = Product("drink", name = "Fixture", unit = QuantityUnit.ML)
+        compose.setContent { GymManeTheme { ProductScreen(p, true, false, null, { _, _ -> }, {}, {}, {}) } }
+        choose(PortionKind.TEASPOON)
+        compose.onNodeWithText("Preset · estimate").assertExists()
+        compose.onNodeWithText("Amount per tsp").assertExists()
     }
 }

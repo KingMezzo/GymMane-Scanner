@@ -12,6 +12,12 @@ object ProductJson {
     private fun JSONObject.number(key: String): Double? = if (!has(key) || isNull(key)) null
         else opt(key)?.toString()?.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
 
+    private fun JSONObject.tags(key: String): List<String> = optJSONArray(key)?.let { tags ->
+        (0 until tags.length()).mapNotNull { tags.optString(it).takeIf { tag ->
+            tag.matches(Regex("[a-z]{2}:[a-z0-9-]+"))
+        } }
+    }.orEmpty()
+
     private fun nutrients(json: JSONObject, suffix: String): Nutrients {
         val energyUnit = json.text("energy_unit")?.lowercase()
         val kcal = json.number("energy-kcal_$suffix")
@@ -58,6 +64,8 @@ object ProductJson {
             imageUrl = (p.text("image_front_url") ?: p.text("image_url"))?.takeIf { it.startsWith("https://") },
             servingLabel = serving.label, servingAmount = serving.amount,
             unit = serving.unit, per100 = per100, perServing = perServing,
+            servingSource = serving.source,
+            categoryTags = (p.tags("categories_tags") + p.tags("categories_hierarchy")).distinct(),
         )
     }
 
@@ -80,15 +88,19 @@ object ProductJson {
         put("unit", p.unit.name); put("per100", encodeNutrients(p.per100))
         put("perServing", encodeNutrients(p.perServing)); put("manual", p.manual); put("fetchedAt", p.fetchedAt)
         put("nameKnown", p.nameKnown)
+        put("servingSource", p.servingSource.name)
+        put("categoryTags", org.json.JSONArray(p.categoryTags))
     }.toString()
 
     fun decode(body: String): Product = JSONObject(body).let {
         Product(id = it.getString("id"), barcode = it.text("barcode"), name = it.getString("name"),
             brand = it.text("brand"), category = it.text("category"), imageUrl = it.text("imageUrl"),
             localImage = it.text("localImage"), servingLabel = Serving.label(it.text("servingLabel")),
-            servingAmount = it.number("servingAmount"), unit = QuantityUnit.valueOf(it.getString("unit")),
+            servingAmount = it.number("servingAmount")?.takeIf { amount -> amount > 0 }, unit = QuantityUnit.valueOf(it.getString("unit")),
             per100 = decodeNutrients(it.getJSONObject("per100")), perServing = decodeNutrients(it.getJSONObject("perServing")),
             manual = it.optBoolean("manual"), fetchedAt = it.getLong("fetchedAt"),
+            servingSource = runCatching { ServingSource.valueOf(it.getString("servingSource")) }.getOrDefault(ServingSource.UNKNOWN),
+            categoryTags = it.tags("categoryTags"),
             nameKnown = it.optBoolean("nameKnown", it.getString("name") != "Produkt ${it.text("barcode")}"))
     }
 }

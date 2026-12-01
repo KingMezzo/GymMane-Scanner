@@ -31,7 +31,7 @@ class ImportUiTest {
         val product = Product("test", name = "Test", servingAmount = 33.333333, servingLabel = "1 Stück",
             per100 = Nutrients(200.0, 2.5, 10.0, 5.0))
         compose.setContent { GymManeTheme { ProductScreen(product, false, false, null, { _, _ -> }, {}, {}, {}, { selected, quick -> assertFalse(quick); sent = selected }) } }
-        compose.onNodeWithText("Als neues Lebensmittel importieren").assertIsDisplayed().performClick()
+        compose.onNodeWithText("An GymMane senden").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(product, sent) }
     }
 
@@ -61,7 +61,7 @@ class ImportUiTest {
         compose.setContent { GymManeTheme { ProductScreen(product, false, false, null, { _, _ -> }, {}, {}, {}, { selected, quick -> assertFalse(quick); sent = selected }) } }
         compose.onNodeWithText("Portion & Produktdetails").performScrollTo().performClick()
         compose.onNodeWithText("Portionsgröße in ml").performScrollTo().performTextReplacement("250")
-        compose.onNodeWithText("Als neues Lebensmittel importieren").performClick()
+        compose.onNodeWithText("An GymMane senden").performClick()
         compose.runOnIdle {
             val f = JSONObject(GymManeImport.serialize(sent!!)).getJSONObject("food")
             assertEquals("1 Portion", f.getString("serving_name"))
@@ -77,7 +77,7 @@ class ImportUiTest {
         compose.setContent { GymManeTheme { ProductScreen(product, true, false, null, { _, _ -> }, {}, {}, {}, { selected, quick -> assertFalse(quick); sent = selected }) } }
         compose.onNodeWithText("Portion & Produktdetails").performScrollTo().performClick()
         compose.onNodeWithText("Bezeichnung, z. B. 1 Messlöffel").performScrollTo().performTextReplacement("1 Dose")
-        compose.onNodeWithText("Als neues Lebensmittel importieren").performClick()
+        compose.onNodeWithText("An GymMane senden").performClick()
         compose.runOnIdle {
             val f = JSONObject(GymManeImport.serialize(sent!!)).getJSONObject("food")
             assertEquals("1 Dose", f.getString("serving_name"))
@@ -92,9 +92,13 @@ class ImportUiTest {
         compose.setContent { GymManeTheme { ProductScreen(product, false, false, null, { _, _ -> }, {}, {}, {}, { selected, quick -> assertFalse(quick); sent = selected }) } }
         compose.onNodeWithText("Portion & Produktdetails").performScrollTo().performClick()
         compose.onNodeWithText("Portionsgröße in ml").performScrollTo().performTextClearance()
-        compose.onNodeWithText("Als neues Lebensmittel importieren").performClick()
+        compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
+        compose.runOnIdle { assertNull(sent) }
+        compose.onNodeWithTag("portion_selector").performScrollTo().performClick()
+        compose.onNodeWithTag("portion_option_STANDARD").performScrollTo().performClick()
+        compose.onNodeWithText("An GymMane senden").performClick()
         compose.runOnIdle {
-            assertNull(sent!!.servingAmount)
+            assertEquals(100.0, sent!!.servingAmount!!, 0.0)
             val f = JSONObject(GymManeImport.serialize(sent!!)).getJSONObject("food")
             assertEquals("1 Portion", f.getString("serving_name"))
             assertEquals(100.0, f.getDouble("grams"), 0.0)
