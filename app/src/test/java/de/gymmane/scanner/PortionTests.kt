@@ -53,7 +53,7 @@ class PortionTests {
     }
 
     @Test fun `OFF count derives individual pieces while preserving the original serving`() {
-        val p = parsed(""""serving_size":"2 Stück (30 g)"""", """"proteins_100g":4"""")
+        val p = parsed(""""serving_size":"2 Stück (30 g)"""", """"proteins_100g":4""")
         assertEquals(PortionKind.ORIGINAL, Portions.defaultKind(p))
         assertEquals(30.0, portion(p, PortionKind.ORIGINAL).amount!!, 0.0)
         assertEquals(15.0, preset(p, PortionKind.PIECE).amount!!, 0.0)
@@ -101,15 +101,15 @@ class PortionTests {
 
     @Test fun `structured OFF amount conflicting with text cannot derive base values`() {
         val p = parsed(""""serving_size":"30 g","serving_quantity":60,"serving_quantity_unit":"g"""",
-            """"proteins_serving":6"""")
+            """"proteins_serving":6""")
         assertNull(p.servingAmount)
         assertNull(p.per100.protein)
         assertEquals(6.0, p.perServing.protein!!, 0.0)
         val units = parsed(""""serving_size":"30 g","serving_quantity":30,"serving_quantity_unit":"ml"""")
         assertNull(units.servingAmount)
-        val ambiguous = parsed(""""serving_size":"30 g / 40 ml","serving_quantity":30"""")
+        val ambiguous = parsed(""""serving_size":"30 g / 40 ml","serving_quantity":30""")
         assertNull(ambiguous.servingAmount)
-        val multipack = parsed(""""serving_size":"2 x 60 g","serving_quantity":120"""")
+        val multipack = parsed(""""serving_size":"2 x 60 g","serving_quantity":120""")
         assertNull(multipack.servingAmount)
     }
 
@@ -118,13 +118,13 @@ class PortionTests {
         val p = parsed(fields)
         assertEquals(ServingSource.PACKAGING, p.servingSource)
         assertEquals(500.0, p.servingAmount!!, 0.0)
-        val unknown = parsed(fields, """"proteins_serving":6"""")
+        val unknown = parsed(fields, """"proteins_serving":6""")
         assertNull(unknown.servingAmount)
         assertNull(unknown.per100.protein)
     }
 
     @Test fun `unknown original serving never lends nutrients to custom or standard amounts`() {
-        val p = parsed(""""serving_size":"1 Stück"""", """"proteins_serving":6"""")
+        val p = parsed(""""serving_size":"1 Stück"""", """"proteins_serving":6""")
         assertEquals(PortionKind.STANDARD, Portions.defaultKind(p))
         assertEquals(6.0, Portions.nutrients(p, portion(p, PortionKind.ORIGINAL)).protein!!, 0.0)
         assertFalse(Portions.nutrients(p, portion(p, PortionKind.STANDARD)).hasValues)
@@ -137,7 +137,7 @@ class PortionTests {
 
     @Test fun `known original basis survives selection and exports base values and new amount`() {
         val p = parsed(""""product_name":"Fixture","serving_size":"150 g"""",
-            """"energy-kcal_serving":90,"proteins_serving":6,"carbohydrates_serving":12,"fat_serving":3"""")
+            """"energy-kcal_serving":90,"proteins_serving":6,"carbohydrates_serving":12,"fat_serving":3""")
         val own = portion(p, PortionKind.CUSTOM, custom = "200")
         assertEquals(8.0, Portions.nutrients(p, own).protein!!, .00001)
         val selected = Portions.forExport(p, own, "Custom")!!
@@ -178,8 +178,8 @@ class PortionTests {
     }
 
     @Test fun `cache roundtrip preserves categories source and original basis with legacy defaults`() {
-        val p = parsed(""""serving_size":"2 Stück (30 g)","categories_tags":["en:cereal-bars","en:snacks"],"categories_hierarchy":["en:cereal-bars","en:plant-based-foods"]"""",
-            """"proteins_serving":6"""")
+        val p = parsed(""""serving_size":"2 Stück (30 g)","categories_tags":["en:cereal-bars","en:snacks"],"categories_hierarchy":["en:cereal-bars","en:plant-based-foods"]""",
+            """"proteins_serving":6""")
         assertEquals(p, ProductJson.decode(ProductJson.encode(p)))
         assertEquals(listOf("en:cereal-bars", "en:snacks", "en:plant-based-foods"), p.categoryTags)
         val legacy = JSONObject(ProductJson.encode(p)).apply { remove("servingSource"); remove("categoryTags") }
