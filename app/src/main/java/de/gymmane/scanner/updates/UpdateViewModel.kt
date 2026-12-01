@@ -21,7 +21,8 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("app-updates", 0)
     private val api = GitHubUpdates()
     private val folder = File(app.cacheDir, "updates")
-    private val mutable = MutableStateFlow(UpdateState(automatic = prefs.getBoolean("automatic", true)))
+    val automaticAvailable = UpdateConfig.automaticAllowed(BuildConfig.DEBUG, BuildConfig.VERSION_NAME)
+    private val mutable = MutableStateFlow(UpdateState(automatic = automaticAvailable && prefs.getBoolean("automatic", true)))
     val state = mutable.asStateFlow()
     private var downloadJob: Job? = null
     private val installed = SemVer.parse(BuildConfig.VERSION_NAME)
@@ -44,12 +45,13 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun automatic(enabled: Boolean) {
+        if (!automaticAvailable) return
         prefs.edit().putBoolean("automatic", enabled).apply()
         mutable.update { it.copy(automatic = enabled) }
     }
 
     fun check(manual: Boolean) {
-        if (state.value.checking || state.value.downloading || (!manual && (!state.value.automatic || state.value.whatsNew))) return
+        if (state.value.checking || state.value.downloading || (!manual && (!automaticAvailable || !state.value.automatic || state.value.whatsNew))) return
         val now = System.currentTimeMillis()
         val blocked = prefs.getLong("blocked-until", 0)
         if (now < blocked) {
@@ -92,7 +94,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun loadCurrentNotes() {
-        if (!state.value.automatic || state.value.notes != null || System.currentTimeMillis() < prefs.getLong("blocked-until", 0)) return
+        if (!automaticAvailable || !state.value.automatic || state.value.notes != null || System.currentTimeMillis() < prefs.getLong("blocked-until", 0)) return
         for (tag in listOf("v${BuildConfig.VERSION_NAME}", BuildConfig.VERSION_NAME)) {
             try {
                 val json = api.release("tags/$tag")
