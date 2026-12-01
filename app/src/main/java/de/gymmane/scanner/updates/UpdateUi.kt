@@ -73,8 +73,10 @@ fun UpdateInstallEffects(viewModel: UpdateViewModel) {
 fun UpdateSettings(viewModel: UpdateViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     SettingsCard {
-        SettingsRow(Icons.Outlined.SystemUpdate, stringResource(R.string.update_auto), onClick = { viewModel.automatic(!state.automatic) }) {
-            Switch(state.automatic, viewModel::automatic)
+        SettingsRow(Icons.Outlined.SystemUpdate, stringResource(R.string.update_auto),
+            subtitle = if (!viewModel.automaticAvailable) stringResource(R.string.update_auto_dev_disabled) else null,
+            onClick = if (viewModel.automaticAvailable) ({ viewModel.automatic(!state.automatic) }) else null) {
+            Switch(state.automatic, viewModel::automatic, enabled = viewModel.automaticAvailable)
         }
         SettingsDivider()
         SettingsRow(Icons.Outlined.Refresh, stringResource(if (state.checking) R.string.update_checking else R.string.update_check),

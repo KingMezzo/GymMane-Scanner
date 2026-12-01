@@ -19,4 +19,5 @@
     <string name="update_install_failed">Der Android-Installer konnte nicht geöffnet werden. Bitte das Update erneut starten.</string>
     <string name="update_no_notes">Für diese Version wurden keine Versionshinweise hinterlegt.</string>
     <string name="update_local_notes">New in 2.0.0:\n• On-device barcode scanning with ZXing instead of ML Kit.\n• Product names and categories follow the app language.\n• Refreshed scanner, history, settings and onboarding with Nunito typography.\n• Clearer product details, nutrition values and manual entry forms.\n• Restyled dialogs and the What’s new screen.\n• New option to send nutrition values to GymMane Quick add (requires a compatible GymMane version).\n• Nunito font credit moved to the README.\nThanks to @InlitX for PRs #1–#9!</string>
+    <string name="update_auto_dev_disabled">In DEV-Versionen deaktiviert. Manuelle Prüfung bleibt verfügbar.</string>
 </resources>
