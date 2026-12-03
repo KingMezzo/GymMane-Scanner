@@ -175,4 +175,6 @@
     <string name="portion_unsafe_amount">This amount cannot be calculated safely. Please choose another amount.</string>
     <string name="portion_approximate">approx.</string>
     <string name="portion_approximate_name">%1$s (approx.)</string>
+    <string name="portion_nutrition_display">Nutrition display</string>
+    <string name="portion_send_summary">Sending: %1$s · %2$s %3$s</string>
 </resources>

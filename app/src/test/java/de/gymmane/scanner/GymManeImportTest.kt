@@ -112,11 +112,35 @@ class GymManeImportTest {
         val noName = ProductJson.fromApi("""{"status":1,"product":{}}""", "123")
         assertFalse(noName.nameKnown)
     }
-    @Test fun `values only adds the quick mode and keeps the same food`() {
-        val full = JSONObject(GymManeImport.serialize(product))
-        val quick = JSONObject(GymManeImport.serialize(product, quick = true))
-        assertFalse(full.has("mode"))
-        assertEquals("quick", quick.getString("mode"))
-        assertEquals(full.getJSONObject("food").toString(), quick.getJSONObject("food").toString())
+    @Test fun `quick add exports portion totals without a per100 basis`() {
+        for (amount in listOf(30.0, 100.0, 250.0)) {
+            for (unit in QuantityUnit.entries) {
+                val p = product.copy(servingAmount = amount, unit = unit,
+                    per100 = product.per100.copy(sodium = .04, cholesterol = .003, fiber = 0.0))
+                val full = JSONObject(GymManeImport.serialize(p)).getJSONObject("food")
+                val quick = JSONObject(GymManeImport.serialize(p, quick = true))
+                assertEquals("quick", quick.getString("mode"))
+                val f = quick.getJSONObject("food")
+                assertFalse(f.has("per100"))
+                val totals = f.getJSONObject("macros")
+                assertEquals(amount, f.getDouble("grams"), 0.0)
+                assertEquals(unit == QuantityUnit.ML, f.getBoolean("liquid"))
+                for (key in listOf("kcal", "protein", "carbs", "fat", "sodium", "cholesterol", "fiber")) {
+                    assertEquals(full.getJSONObject("per100").getDouble(key) * amount / 100,
+                        totals.getDouble(key), .000001)
+                }
+                assertFalse(totals.has("sugar"))
+            }
+        }
+    }
+
+    @Test fun `quick add without a portion uses 100 and salt conversion remains correct`() {
+        val p = product.copy(per100 = product.per100.copy(salt = 1.0))
+        val f = JSONObject(GymManeImport.serialize(p, quick = true)).getJSONObject("food")
+        assertEquals(100.0, f.getDouble("grams"), 0.0)
+        assertEquals(42.5, f.getJSONObject("macros").getDouble("kcal"), 0.0)
+        val portion = p.copy(servingAmount = 30.0)
+        val totals = JSONObject(GymManeImport.serialize(portion, quick = true)).getJSONObject("food").getJSONObject("macros")
+        assertEquals(120.0, totals.getDouble("sodium"), .000001)
     }
 }

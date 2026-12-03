@@ -43,7 +43,7 @@ object Portions {
         val suggested = suggested(product)
         val original = listOfNotNull(PortionPreset(PortionKind.ORIGINAL, positive(product.servingAmount),
             if (product.manual) ServingSource.USER else product.servingSource).takeIf {
-            it.amount != null || product.perServing.hasValues
+            it.amount != null
         })
         val defaults = listOf(PortionKind.STANDARD, PortionKind.CUSTOM)
         val order = if (suggested.isEmpty()) defaults + household else suggested + defaults + household
@@ -56,7 +56,7 @@ object Portions {
                     else PortionPreset(kind, kind.volume?.takeIf { product.unit == QuantityUnit.ML },
                         ServingSource.PRESET, estimated = kind.volume != null)
             }
-        }
+        }.filter { it.kind == PortionKind.CUSTOM || positive(it.amount) != null }
     }
 
     /** Strict count and complete name matching avoids interpreting arbitrary label fragments. */

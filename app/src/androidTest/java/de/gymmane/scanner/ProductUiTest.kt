@@ -68,28 +68,29 @@ class ProductUiTest {
         compose.onNodeWithText("An GymMane senden").assertIsEnabled()
     }
 
-    @Test fun spoonWeightIsRequiredAndRestoredWithoutLeakingToOtherPresets() {
+    @Test fun missingPresetsAreHiddenAndCustomAmountSurvivesRestoration() {
         val restoration = StateRestorationTester(compose)
         var sent: Product? = null
+        var quick = false
         val p = Product("honey", name = "Fixture", categoryTags = listOf("en:honeys"),
             per100 = Nutrients(100.0, 4.0, 10.0, 2.0))
         restoration.setContent { GymManeTheme {
-            ProductScreen(p, true, false, null, { _, _ -> }, {}, {}, {}, { selected, _ -> sent = selected })
+            ProductScreen(p, true, false, null, { _, _ -> }, {}, {}, {}, { selected, mode -> sent = selected; quick = mode })
         } }
-        choose(PortionKind.TEASPOON)
-        compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
-        compose.onNodeWithText("Menge je TL").performScrollTo().performTextReplacement("7")
-        choose(PortionKind.TABLESPOON)
-        compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
-        choose(PortionKind.TEASPOON)
-        compose.onNodeWithText("Menge je TL").performScrollTo().assertTextContains("7")
-        compose.onNodeWithText("Anzahl").performScrollTo().performTextReplacement("2")
+        compose.onNodeWithTag("portion_selector").performScrollTo().performClick()
+        compose.onNodeWithTag("portion_option_TEASPOON").assertDoesNotExist()
+        compose.onNodeWithTag("portion_option_SLICE").assertDoesNotExist()
+        compose.onNodeWithTag("portion_option_CUSTOM").performClick()
+        compose.onNodeWithText("Menge in g").performScrollTo().performTextReplacement("30")
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("An GymMane senden").performClick()
+        compose.onNodeWithTag("send_portion").assertTextContains("30 g", substring = true)
+        compose.onNodeWithText("100 g").performScrollTo().performClick()
+        compose.onNodeWithTag("send_portion").assertTextContains("30 g", substring = true)
+        compose.onNodeWithText("Schnell eintragen").performClick()
         compose.runOnIdle {
-            assertEquals(14.0, sent!!.servingAmount!!, 0.0)
+            assertTrue(quick)
+            assertEquals(30.0, sent!!.servingAmount!!, 0.0)
             assertEquals(ServingSource.USER, sent!!.servingSource)
-            assertTrue(sent!!.servingLabel!!.contains("ca."))
             assertEquals(p.per100, sent!!.per100)
         }
     }
@@ -98,8 +99,9 @@ class ProductUiTest {
         val p = Product("unknown", name = "Fixture", servingLabel = "1 Stück",
             servingSource = ServingSource.OFF, perServing = Nutrients(protein = 6.0))
         compose.setContent { GymManeTheme { ProductScreen(p, true, false, null, { _, _ -> }, {}, {}, {}) } }
-        choose(PortionKind.ORIGINAL)
-        compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().assertIsEnabled()
+        compose.onNodeWithTag("portion_selector").performScrollTo().performClick()
+        compose.onNodeWithTag("portion_option_ORIGINAL").assertDoesNotExist()
+        compose.onNodeWithTag("portion_option_STANDARD").performClick()
         choose(PortionKind.CUSTOM)
         compose.onNodeWithText("Menge in g").performScrollTo().performTextReplacement("200")
         compose.onNodeWithContentDescription("Eiweiß kopieren").performScrollTo().assertIsNotEnabled()

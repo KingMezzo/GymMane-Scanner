@@ -14,14 +14,13 @@ class PortionTests {
     private fun portion(product: Product, kind: PortionKind, count: String = "1", perUnit: String? = null,
         custom: String = "") = Portions.resolve(preset(product, kind), count, perUnit, custom)
 
-    @Test fun `missing serving defaults to 100 and keeps all presets available offline`() {
+    @Test fun `missing serving only offers standard and custom offline`() {
         assertEquals(PortionKind.STANDARD, Portions.defaultKind(food))
-        val options = Portions.options(food)
-        assertEquals(PortionKind.STANDARD, options.first().kind)
-        assertEquals(8, options.size)
+        assertEquals(listOf(PortionKind.STANDARD, PortionKind.CUSTOM), Portions.options(food).map { it.kind })
         assertEquals(100.0, portion(food, PortionKind.STANDARD).amount!!, 0.0)
-        assertNull(preset(food, PortionKind.TEASPOON).amount)
-        assertNull(preset(food, PortionKind.SLICE).amount)
+        for (invalid in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
+            assertFalse(Portions.options(food.copy(servingAmount = invalid)).any { it.kind == PortionKind.ORIGINAL })
+        }
     }
 
     @Test fun `liquid glass and teaspoon counts recalculate from the same base`() {
@@ -38,18 +37,12 @@ class PortionTests {
         assertEquals(15.0, preset(drink, PortionKind.TABLESPOON).amount!!, 0.0)
     }
 
-    @Test fun `gram based honey requires product weight instead of assuming density`() {
+    @Test fun `gram based honey hides spoons instead of requiring a density guess`() {
         val honey = food.copy(categoryTags = listOf("en:honeys"))
-        val missing = portion(honey, PortionKind.TEASPOON)
-        assertNull(missing.amount)
-        assertFalse(Portions.nutrients(honey, missing).hasValues)
-        assertNull(Portions.forExport(honey, missing, "1 TL"))
-        val own = portion(honey, PortionKind.TEASPOON, count = "2", perUnit = "7")
+        assertEquals(listOf(PortionKind.STANDARD, PortionKind.CUSTOM), Portions.options(honey).map { it.kind })
+        val own = portion(honey, PortionKind.CUSTOM, custom = "14")
         assertEquals(14.0, own.amount!!, 0.0)
         assertEquals(0.56, Portions.nutrients(honey, own).protein!!, .00001)
-        assertEquals(ServingSource.USER, own.source)
-        assertTrue(own.estimated)
-        assertNull(preset(honey, PortionKind.TABLESPOON).amount)
     }
 
     @Test fun `OFF count derives individual pieces while preserving the original serving`() {
@@ -69,10 +62,10 @@ class PortionTests {
         val p = parsed(""""serving_size":"2 EL (30 g)"""")
         assertEquals(QuantityUnit.G, p.unit)
         assertEquals(15.0, preset(p, PortionKind.TABLESPOON).amount!!, 0.0)
-        assertNull(preset(p, PortionKind.TEASPOON).amount)
+        assertFalse(Portions.options(p).any { it.kind == PortionKind.TEASPOON })
         val english = p.copy(servingLabel = "2 slices")
         assertEquals(15.0, preset(english, PortionKind.SLICE).amount!!, 0.0)
-        assertNull(preset(p.copy(servingLabel = "1/2 EL"), PortionKind.TABLESPOON).amount)
+        assertFalse(Portions.options(p.copy(servingLabel = "1/2 EL")).any { it.kind == PortionKind.TABLESPOON })
     }
 
     @Test fun `category groups order exact IDs and combine suggestions without duplicates`() {
@@ -126,7 +119,8 @@ class PortionTests {
     @Test fun `unknown original serving never lends nutrients to custom or standard amounts`() {
         val p = parsed(""""serving_size":"1 Stück"""", """"proteins_serving":6""")
         assertEquals(PortionKind.STANDARD, Portions.defaultKind(p))
-        assertEquals(6.0, Portions.nutrients(p, portion(p, PortionKind.ORIGINAL)).protein!!, 0.0)
+        assertFalse(Portions.options(p).any { it.kind == PortionKind.ORIGINAL })
+        assertEquals(6.0, p.nutrients(true).protein!!, 0.0)
         assertFalse(Portions.nutrients(p, portion(p, PortionKind.STANDARD)).hasValues)
         val own = portion(p, PortionKind.CUSTOM, custom = "200")
         assertNull(Portions.nutrients(p, own).protein)
@@ -151,13 +145,13 @@ class PortionTests {
 
     @Test fun `invalid and overflowing counts or mappings cannot export or retain old nutrients`() {
         for (text in listOf("", "0", "-1", "NaN", "Infinity", "bad")) {
-            val p = portion(food, PortionKind.SLICE, count = text, perUnit = "30")
+            val p = Portions.resolve(PortionPreset(PortionKind.SLICE, 30.0, ServingSource.OFF), count = text)
             assertNull(p.amount)
             assertFalse(Portions.nutrients(food, p).hasValues)
             assertNull(Portions.forExport(food, p, "Slice"))
-            assertNull(portion(food, PortionKind.SLICE, perUnit = text).amount)
+            assertNull(Portions.resolve(PortionPreset(PortionKind.SLICE, 30.0, ServingSource.OFF), perUnit = text).amount)
         }
-        assertNull(portion(food, PortionKind.PIECE, count = "1e308", perUnit = "1e308").amount)
+        assertNull(Portions.resolve(PortionPreset(PortionKind.PIECE, 1e308, ServingSource.OFF), count = "1e308").amount)
         val large = food.copy(per100 = Nutrients(kcal = 1e308))
         val own = portion(large, PortionKind.CUSTOM, custom = "1000")
         assertNull(Portions.nutrients(large, own).kcal)

@@ -175,4 +175,6 @@
     <string name="portion_unsafe_amount">Diese Menge kann nicht sicher berechnet werden. Bitte eine andere Menge wählen.</string>
     <string name="portion_approximate">ca.</string>
     <string name="portion_approximate_name">%1$s (ca.)</string>
+    <string name="portion_nutrition_display">Anzeige der Nährwerte</string>
+    <string name="portion_send_summary">Gesendet wird: %1$s · %2$s %3$s</string>
 </resources>

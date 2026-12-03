@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import de.gymmane.scanner.domain.*
 import de.gymmane.scanner.ui.theme.*
 import java.io.File
@@ -113,6 +114,7 @@ fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: St
                     onPerUnit = { value -> perUnitInputs = HashMap(perUnitInputs).apply { put(selectedKind, value.take(24)) } },
                     onCustom = { customText = it.take(24); portion = true })
             }
+            item { Text(T.text("Anzeige der Nährwerte"), color = Muted, style = MaterialTheme.typography.labelMedium) }
             item { PillSwitch(listOf(T.text("pro Portion"), "100 ${product.unit.symbol}"), if (portion) 0 else 1,
                 { portion = it == 0 }, Modifier.fillMaxWidth(), { it != 0 || canPortion }) }
             item {
@@ -172,6 +174,10 @@ fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: St
         }
         if (onSend != null) Surface(color = Background) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp)) {
+                if (amount != null) Text(
+                    T.format("Gesendet wird: %1\$s · %2\$s %3\$s", exportLabel, T.number(amount), product.unit.symbol),
+                    color = Muted, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(bottom = 8.dp).testTag("send_portion"))
                 PrimaryButton(T.text("An GymMane senden"), { selectedForSend?.let { onSend(it, false) } }, Modifier.fillMaxWidth(), enabled = canSend, icon = Icons.AutoMirrored.Outlined.Send)
                 TextButton(onClick = { selectedForSend?.let { onSend(it, true) } }, enabled = canSend, modifier = Modifier.fillMaxWidth()) {
                     Text(T.text("Nur Nährwerte senden"), style = MaterialTheme.typography.labelLarge, color = Muted)

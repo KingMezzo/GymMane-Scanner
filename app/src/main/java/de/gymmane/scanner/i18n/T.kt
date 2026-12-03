@@ -186,6 +186,8 @@ object T {
         "Herkunft unbekannt" to R.string.portion_source_unknown,
         "Portion auswählen" to R.string.portion_select,
         "Ursprüngliche Portion: %1\$s" to R.string.portion_original_named,
+        "Anzeige der Nährwerte" to R.string.portion_nutrition_display,
+        "Gesendet wird: %1\$s · %2\$s %3\$s" to R.string.portion_send_summary,
         "Anzahl" to R.string.portion_count,
         "Menge je %1\$s" to R.string.portion_amount_per,
         "Menge in %1\$s" to R.string.portion_amount_in,
