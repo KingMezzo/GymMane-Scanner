@@ -42,11 +42,10 @@ object Portions {
     fun options(product: Product): List<PortionPreset> {
         val suggested = suggested(product)
         val original = listOfNotNull(PortionPreset(PortionKind.ORIGINAL, positive(product.servingAmount),
-            if (product.manual) ServingSource.USER else product.servingSource).takeIf {
-            it.amount != null
-        })
+            if (product.manual) ServingSource.USER else product.servingSource))
         val defaults = listOf(PortionKind.STANDARD, PortionKind.CUSTOM)
-        val order = if (suggested.isEmpty()) defaults + household else suggested + defaults + household
+        val relevant = household.filter { it in suggested || singleAmount(product, it) != null }
+        val order = relevant + defaults
         return original + order.distinct().map { kind ->
             val known = singleAmount(product, kind)
             when (kind) {

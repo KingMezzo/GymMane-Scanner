@@ -67,24 +67,21 @@ private fun MissingImage() {
 
 @Composable
 fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: String?, onCopy: (String, String) -> Unit, onRefresh: () -> Unit, onScan: () -> Unit, onEdit: () -> Unit, onSend: ((Product, Boolean) -> Unit)? = null) {
-    var portion by rememberSaveable(product.id, product.fetchedAt) { mutableStateOf(false) }
     val presets = remember(product) { Portions.options(product) }
     var selectedKind by rememberSaveable(product.id, product.fetchedAt) { mutableStateOf(Portions.defaultKind(product).name) }
     var countText by rememberSaveable(product.id, product.fetchedAt) { mutableStateOf("1") }
-    var perUnitInputs by rememberSaveable(product.id, product.fetchedAt) { mutableStateOf(hashMapOf<String, String>()) }
     var customText by rememberSaveable(product.id, product.fetchedAt) { mutableStateOf("") }
     var customName by rememberSaveable(product.id, product.fetchedAt) { mutableStateOf("") }
     var details by rememberSaveable(product.id) { mutableStateOf(false) }
     var expanded by rememberSaveable(product.id) { mutableStateOf(false) }
     val preset = presets.firstOrNull { it.kind.name == selectedKind }
         ?: presets.first { it.kind == PortionKind.STANDARD }
-    val resolved = Portions.resolve(preset, countText, perUnitInputs[selectedKind], customText)
+    val resolved = Portions.resolve(preset, countText, custom = customText)
     val amount = resolved.amount
     val amountText = if (preset.kind == PortionKind.CUSTOM) customText else amount?.let(T::number).orEmpty()
     val servingText = portionName(product, preset.kind, countText, customName)
-    val canPortion = amount != null || (preset.kind == PortionKind.ORIGINAL && product.perServing.hasValues)
     val errorVisibility = rememberMotionVisibility(error != null)
-    val n = if (portion) Portions.nutrients(product, resolved) else product.nutrients(false)
+    val n = product.nutrients(false)
     val exportLabel = if (resolved.estimated) T.format("%1\$s (ca.)", servingText) else servingText
     val selectedForSend = Portions.forExport(product, resolved, exportLabel)
     val canSend = !loading && selectedForSend != null
@@ -108,15 +105,12 @@ fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: St
             if (errorVisibility.currentState || errorVisibility.targetState) item { MotionError(error, errorVisibility) }
             item {
                 PortionPicker(product, presets, preset, resolved, servingText, countText,
-                    perUnitInputs[selectedKind], customText,
-                    onSelect = { selectedKind = it.name; countText = "1"; portion = true },
+                    customText,
+                    onSelect = { selectedKind = it.name; countText = "1" },
                     onCount = { countText = it.take(24) },
-                    onPerUnit = { value -> perUnitInputs = HashMap(perUnitInputs).apply { put(selectedKind, value.take(24)) } },
-                    onCustom = { customText = it.take(24); portion = true })
+                    onCustom = { customText = it.take(24) })
             }
-            item { Text(T.text("Anzeige der Nährwerte"), color = Muted, style = MaterialTheme.typography.labelMedium) }
-            item { PillSwitch(listOf(T.text("pro Portion"), "100 ${product.unit.symbol}"), if (portion) 0 else 1,
-                { portion = it == 0 }, Modifier.fillMaxWidth(), { it != 0 || canPortion }) }
+            item { SectionLabel(T.format("Nährwerte je 100 %1\$s", product.unit.symbol)) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,13 +141,11 @@ fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: St
                         customName = it.take(100)
                         customText = amount?.let(T::number).orEmpty()
                         selectedKind = PortionKind.CUSTOM.name
-                        portion = true
                     }, T.text("Bezeichnung, z. B. 1 Messlöffel"))
                     AppTextField(amountText, {
                         customText = it.take(24)
                         customName = ""
                         selectedKind = PortionKind.CUSTOM.name
-                        portion = true
                     }, T.format("Portionsgröße in %1\$s", product.unit.symbol), numeric = true,
                         unit = product.unit.symbol, isError = amount == null)
                     CopyField(T.text("Portion"), servingText, onCopy, Modifier.fillMaxWidth())
@@ -175,12 +167,12 @@ fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: St
         if (onSend != null) Surface(color = Background) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp)) {
                 if (amount != null) Text(
-                    T.format("Gesendet wird: %1\$s · %2\$s %3\$s", exportLabel, T.number(amount), product.unit.symbol),
+                    T.format("Produktportion: %1\$s · %2\$s %3\$s", exportLabel, T.number(amount), product.unit.symbol),
                     color = Muted, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(bottom = 8.dp).testTag("send_portion"))
                 PrimaryButton(T.text("An GymMane senden"), { selectedForSend?.let { onSend(it, false) } }, Modifier.fillMaxWidth(), enabled = canSend, icon = Icons.AutoMirrored.Outlined.Send)
-                TextButton(onClick = { selectedForSend?.let { onSend(it, true) } }, enabled = canSend, modifier = Modifier.fillMaxWidth()) {
-                    Text(T.text("Nur Nährwerte senden"), style = MaterialTheme.typography.labelLarge, color = Muted)
+                TextButton(onClick = { onSend(product, true) }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
+                    Text(T.format("Schnell eintragen: 100 %1\$s", product.unit.symbol), style = MaterialTheme.typography.labelLarge, color = Muted)
                 }
             }
         }

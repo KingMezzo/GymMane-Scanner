@@ -94,7 +94,6 @@ class ImportUiTest {
         compose.onNodeWithText("Portionsgröße in ml").performScrollTo().performTextClearance()
         compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
         compose.runOnIdle { assertNull(sent) }
-        compose.onNodeWithTag("portion_selector").performScrollTo().performClick()
         compose.onNodeWithTag("portion_option_STANDARD").performScrollTo().performClick()
         compose.onNodeWithText("An GymMane senden").performClick()
         compose.runOnIdle {

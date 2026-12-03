@@ -71,6 +71,24 @@ class SendFlowTest {
         assertEquals(Screen.PRODUCT, vm.state.value.screen)
     }
 
+    @Test fun `quick correction stays quick and uses unchanged base nutrition`() = runTest(dispatcher) {
+        vm.send(valid.copy(per100 = valid.per100.copy(protein = null)), quick = true)
+        vm.editForSending()
+        vm.save(valid.copy(servingAmount = 30.0)); advanceUntilIdle()
+        val root = org.json.JSONObject(vm.state.value.pendingSend!!.json)
+        assertEquals("quick", root.getString("mode"))
+        val food = root.getJSONObject("food")
+        assertEquals(100.0, food.getDouble("grams"), 0.0)
+        assertEquals(100.0, food.getJSONObject("per100").getDouble("kcal"), 0.0)
+        vm.consumeSend(vm.state.value.pendingSend!!.id)
+        vm.send(valid.copy(name = ""))
+        vm.editForSending()
+        vm.save(valid.copy(servingAmount = 30.0)); advanceUntilIdle()
+        val normal = org.json.JSONObject(vm.state.value.pendingSend!!.json)
+        assertFalse(normal.has("mode"))
+        assertEquals(30.0, normal.getJSONObject("food").getDouble("grams"), 0.0)
+    }
+
     @Test fun `canceling correction never sends or changes product`() = runTest(dispatcher) {
         vm.send(valid.copy(name = "")); vm.dismissCorrection(); advanceUntilIdle()
         assertNull(vm.state.value.pendingSend)

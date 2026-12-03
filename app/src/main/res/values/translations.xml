@@ -177,4 +177,8 @@
     <string name="portion_approximate_name">%1$s (ca.)</string>
     <string name="portion_nutrition_display">Anzeige der Nährwerte</string>
     <string name="portion_send_summary">Gesendet wird: %1$s · %2$s %3$s</string>
+    <string name="portion_off">OFF-Portion</string>
+    <string name="portion_per100">Nährwerte je 100 %1$s</string>
+    <string name="portion_product_summary">Produktportion: %1$s · %2$s %3$s</string>
+    <string name="portion_quick100">Schnell eintragen: 100 %1$s</string>
 </resources>

@@ -28,6 +28,7 @@ data class UiState(
     val correction: Product? = null,
     val correctionError: String? = null,
     val editingForSend: Boolean = false,
+    val quickForSend: Boolean = false,
 )
 
 class ScannerViewModel(private val repository: ProductStore, private val settings: AutoSendSettings) : ViewModel() {
@@ -96,13 +97,14 @@ class ScannerViewModel(private val repository: ProductStore, private val setting
     fun save(product: Product) {
         if (state.value.loading) return
         val sendAfterSave = state.value.editingForSend
+        val quickAfterSave = state.value.quickForSend
         mutableState.update { it.copy(loading = true, error = null) }
         lookupJob = viewModelScope.launch {
             try {
                 repository.save(product)
                 mutableState.update { it.copy(product = product, cached = true, screen = Screen.PRODUCT, loading = false, editing = null, editingForSend = false) }
                 loadHistory()
-                if (sendAfterSave) send(product)
+                if (sendAfterSave) send(product, quickAfterSave)
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { mutableState.update { it.copy(loading = false, error = "Speichern fehlgeschlagen. Bitte freien Gerätespeicher prüfen.") } }
         }
@@ -128,7 +130,7 @@ class ScannerViewModel(private val repository: ProductStore, private val setting
             mutableState.update { it.copy(pendingSend = request, error = null,
                 correction = null, correctionError = null) }
         } catch (e: IncompleteGymManeFood) {
-            mutableState.update { it.copy(correction = product, correctionError = e.message, pendingSend = null) }
+            mutableState.update { it.copy(correction = product, correctionError = e.message, pendingSend = null, quickForSend = quick) }
         }
     }
 

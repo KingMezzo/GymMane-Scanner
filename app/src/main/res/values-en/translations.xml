@@ -177,4 +177,8 @@
     <string name="portion_approximate_name">%1$s (approx.)</string>
     <string name="portion_nutrition_display">Nutrition display</string>
     <string name="portion_send_summary">Sending: %1$s · %2$s %3$s</string>
+    <string name="portion_off">OFF serving</string>
+    <string name="portion_per100">Nutrition per 100 %1$s</string>
+    <string name="portion_product_summary">Product serving: %1$s · %2$s %3$s</string>
+    <string name="portion_quick100">Quick add: 100 %1$s</string>
 </resources>

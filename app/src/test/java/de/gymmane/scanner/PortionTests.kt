@@ -16,10 +16,10 @@ class PortionTests {
 
     @Test fun `missing serving only offers standard and custom offline`() {
         assertEquals(PortionKind.STANDARD, Portions.defaultKind(food))
-        assertEquals(listOf(PortionKind.STANDARD, PortionKind.CUSTOM), Portions.options(food).map { it.kind })
+        assertEquals(listOf(PortionKind.ORIGINAL, PortionKind.STANDARD, PortionKind.CUSTOM), Portions.options(food).map { it.kind })
         assertEquals(100.0, portion(food, PortionKind.STANDARD).amount!!, 0.0)
         for (invalid in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
-            assertFalse(Portions.options(food.copy(servingAmount = invalid)).any { it.kind == PortionKind.ORIGINAL })
+            assertNull(preset(food.copy(servingAmount = invalid), PortionKind.ORIGINAL).amount)
         }
     }
 
@@ -30,16 +30,27 @@ class PortionTests {
         assertEquals(8.0, Portions.nutrients(drink, glass).protein!!, 0.0)
         val two = portion(drink, PortionKind.GLASS, count = "2")
         assertEquals(16.0, Portions.nutrients(drink, two).protein!!, 0.0)
-        val spoons = portion(drink, PortionKind.TEASPOON, count = "2")
+        val oil = drink.copy(categoryTags = listOf("en:vegetable-oils"))
+        val spoons = portion(oil, PortionKind.TEASPOON, count = "2")
         assertEquals(10.0, spoons.amount!!, 0.0)
         assertTrue(spoons.estimated)
         assertEquals(250.0, preset(drink, PortionKind.CUP).amount!!, 0.0)
-        assertEquals(15.0, preset(drink, PortionKind.TABLESPOON).amount!!, 0.0)
+        assertEquals(15.0, preset(oil, PortionKind.TABLESPOON).amount!!, 0.0)
+    }
+
+    @Test fun `only relevant liquid presets appear after the original OFF tile`() {
+        val liquid = food.copy(unit = QuantityUnit.ML)
+        assertEquals(listOf(PortionKind.ORIGINAL, PortionKind.STANDARD, PortionKind.CUSTOM),
+            Portions.options(liquid).map { it.kind })
+        val drink = liquid.copy(categoryTags = listOf("en:beverages"))
+        assertEquals(listOf(PortionKind.ORIGINAL, PortionKind.GLASS, PortionKind.CUP,
+            PortionKind.STANDARD, PortionKind.CUSTOM), Portions.options(drink).map { it.kind })
+        assertNull(preset(drink, PortionKind.ORIGINAL).amount)
     }
 
     @Test fun `gram based honey hides spoons instead of requiring a density guess`() {
         val honey = food.copy(categoryTags = listOf("en:honeys"))
-        assertEquals(listOf(PortionKind.STANDARD, PortionKind.CUSTOM), Portions.options(honey).map { it.kind })
+        assertEquals(listOf(PortionKind.ORIGINAL, PortionKind.STANDARD, PortionKind.CUSTOM), Portions.options(honey).map { it.kind })
         val own = portion(honey, PortionKind.CUSTOM, custom = "14")
         assertEquals(14.0, own.amount!!, 0.0)
         assertEquals(0.56, Portions.nutrients(honey, own).protein!!, .00001)
@@ -119,7 +130,7 @@ class PortionTests {
     @Test fun `unknown original serving never lends nutrients to custom or standard amounts`() {
         val p = parsed(""""serving_size":"1 Stück"""", """"proteins_serving":6""")
         assertEquals(PortionKind.STANDARD, Portions.defaultKind(p))
-        assertFalse(Portions.options(p).any { it.kind == PortionKind.ORIGINAL })
+        assertNull(preset(p, PortionKind.ORIGINAL).amount)
         assertEquals(6.0, p.nutrients(true).protein!!, 0.0)
         assertFalse(Portions.nutrients(p, portion(p, PortionKind.STANDARD)).hasValues)
         val own = portion(p, PortionKind.CUSTOM, custom = "200")

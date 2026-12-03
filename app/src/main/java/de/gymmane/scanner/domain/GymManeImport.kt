@@ -16,14 +16,13 @@ object GymManeImport {
     }
 
     fun serialize(product: Product, quick: Boolean = false): String {
-        val amount = product.servingAmount ?: 100.0
-        // Quick add accepts totals in `macros` and then opens in per-serving mode.
-        // Never put scaled totals under `per100`: the normal import scales that basis itself.
-        val n = if (quick) product.per100.scaled(amount / 100.0) else product.per100
+        // Quick add always receives the unchanged 100 g/ml basis.
+        val amount = if (quick) 100.0 else product.servingAmount ?: 100.0
+        val n = product.per100
         fun Double?.known() = this != null && isFinite() && this >= 0
         val missing = buildList {
             if (!product.nameKnown || product.name.isBlank()) add("Name")
-            if (product.servingAmount != null && (!product.servingAmount.isFinite() || product.servingAmount <= 0)) add("Portionsgewicht")
+            if (!quick && product.servingAmount != null && (!product.servingAmount.isFinite() || product.servingAmount <= 0)) add("Portionsgewicht")
             if (!n.kcal.known()) add("Kalorien")
             if (!n.protein.known()) add("Eiweiß")
             if (!n.carbs.known()) add("Kohlenhydrate")
@@ -39,9 +38,9 @@ object GymManeImport {
             optional("sodium", if (n.sodium.known()) n.sodium!! * 1000 else n.salt?.takeIf { it.known() }?.times(400))
             optional("cholesterol", n.cholesterol?.takeIf { it.known() }?.times(1000))
         }
-        val serving = Serving.name(product)
+        val serving = if (quick) "100 ${product.unit.symbol}" else Serving.name(product)
         return JSONObject().put("gymmane", "gymmane-food").put("v", 1).apply { if (quick) put("mode", "quick") }.put("food", JSONObject()
             .put("name", foodName(product)).put("serving_name", serving).put("grams", amount)
-            .put("liquid", product.unit == QuantityUnit.ML).put(if (quick) "macros" else "per100", per100)).toString()
+            .put("liquid", product.unit == QuantityUnit.ML).put("per100", per100)).toString()
     }
 }

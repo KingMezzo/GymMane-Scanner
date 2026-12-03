@@ -3,7 +3,11 @@ package de.gymmane.scanner.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,10 +37,9 @@ internal fun portionName(product: Product, kind: PortionKind, count: String, cus
 
 @Composable
 internal fun PortionPicker(product: Product, presets: List<PortionPreset>, preset: PortionPreset,
-    resolved: ResolvedPortion, name: String, count: String, perUnit: String?, custom: String,
-    onSelect: (PortionKind) -> Unit, onCount: (String) -> Unit, onPerUnit: (String) -> Unit,
+    resolved: ResolvedPortion, name: String, count: String, custom: String,
+    onSelect: (PortionKind) -> Unit, onCount: (String) -> Unit,
     onCustom: (String) -> Unit) {
-    var open by remember(product.id, product.fetchedAt) { mutableStateOf(false) }
     val source = when (resolved.source) {
         ServingSource.OFF -> "Aus Open Food Facts"
         ServingSource.PACKAGING -> "Aus OFF-Verpackungsangaben"
@@ -46,44 +49,49 @@ internal fun PortionPicker(product: Product, presets: List<PortionPreset>, prese
         ServingSource.UNKNOWN -> "Herkunft unbekannt"
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box {
-            Surface(onClick = { open = true }, modifier = Modifier.fillMaxWidth().testTag("portion_selector"),
-                color = Field, shape = RoundedCornerShape(18.dp)) {
-                Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        SectionLabel(T.text("Portion auswählen"))
-                        Text(name + resolved.amount?.let {
-                            " · " + (if (resolved.estimated) T.text("ca.") + " " else "") + T.number(it) + " " + product.unit.symbol
-                        }.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+        SectionLabel(T.text("Portion auswählen"))
+        presets.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { option ->
+                    val active = option.kind == preset.kind
+                    val enabled = option.amount != null || option.kind == PortionKind.CUSTOM
+                    val icon = when (option.kind) {
+                        PortionKind.ORIGINAL -> Icons.Outlined.Inventory2
+                        PortionKind.STANDARD -> Icons.Outlined.Straighten
+                        PortionKind.CUSTOM -> Icons.Outlined.Edit
+                        PortionKind.TEASPOON, PortionKind.TABLESPOON -> Icons.Outlined.Restaurant
+                        PortionKind.GLASS -> Icons.Outlined.LocalDrink
+                        PortionKind.CUP -> Icons.Outlined.Coffee
+                        PortionKind.SLICE -> Icons.Outlined.BreakfastDining
+                        PortionKind.PIECE -> Icons.Outlined.Cookie
                     }
-                    Icon(Icons.Outlined.KeyboardArrowDown, null, tint = Muted)
+                    Surface(onClick = { onSelect(option.kind) }, enabled = enabled,
+                        modifier = Modifier.weight(1f).semantics { selected = active }
+                            .testTag("portion_option_" + option.kind.name),
+                        color = if (active) Apricot.copy(alpha = .14f) else Field,
+                        border = if (active) BorderStroke(1.dp, Apricot) else null,
+                        shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.heightIn(min = 80.dp).padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Icon(icon, null, Modifier.size(20.dp), tint = if (active) Apricot else Muted)
+                            Text(T.text(if (option.kind == PortionKind.ORIGINAL && !product.manual)
+                                "OFF-Portion" else option.kind.label),
+                                style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                            if (option.kind != PortionKind.CUSTOM) Text(option.amount?.let {
+                                (if (option.estimated) T.text("ca.") + " " else "") + T.number(it) + " " + product.unit.symbol
+                            } ?: T.text("Nicht angegeben"), color = Muted,
+                                style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                        }
+                    }
                 }
-            }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Field) {
-                presets.forEach { option ->
-                    DropdownMenuItem(text = {
-                        Text(when (option.kind) {
-                            PortionKind.ORIGINAL -> T.format("Ursprüngliche Portion: %1\$s",
-                                T.text(Serving.label(product.servingLabel) ?: Serving.DEFAULT_NAME))
-                            PortionKind.STANDARD -> "100 " + product.unit.symbol
-                            else -> T.text(option.kind.label)
-                        })
-                    }, onClick = { open = false; onSelect(option.kind) },
-                        modifier = Modifier.testTag("portion_option_" + option.kind.name))
-                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Text(T.text(source), color = Muted, style = MaterialTheme.typography.bodySmall)
+        Text(name + " · " + T.text(source), color = Muted, style = MaterialTheme.typography.bodySmall)
         if (preset.kind.household) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTextField(count, onCount, T.text("Anzahl"), Modifier.weight(0.35f), numeric = true,
-                    isError = parseNumber(count)?.takeIf { it > 0 } == null)
-                val input = perUnit ?: preset.amount?.let(T::number).orEmpty()
-                AppTextField(input, onPerUnit, T.format("Menge je %1\$s", T.text(preset.kind.label)),
-                    Modifier.weight(0.65f), numeric = true, unit = product.unit.symbol,
-                    isError = parseNumber(input)?.takeIf { it > 0 } == null)
-            }
+            AppTextField(count, onCount, T.text("Anzahl"), Modifier.width(120.dp), numeric = true,
+                isError = parseNumber(count)?.takeIf { it > 0 } == null)
         } else if (preset.kind == PortionKind.CUSTOM) {
             AppTextField(custom, onCustom, T.format("Menge in %1\$s", product.unit.symbol),
                 numeric = true, unit = product.unit.symbol, isError = resolved.amount == null)
