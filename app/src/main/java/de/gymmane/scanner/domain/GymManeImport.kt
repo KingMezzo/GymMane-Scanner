@@ -16,9 +16,9 @@ object GymManeImport {
     }
 
     fun serialize(product: Product, quick: Boolean = false): String {
-        // Quick add consumes totals for the selected serving; product import consumes per100.
+        // GymMane preselects its per100 input mode and fills the consumed amount from grams.
         val amount = product.servingAmount ?: 100.0
-        val n = if (quick) product.per100.scaled(amount / 100.0) else product.per100
+        val n = product.per100
         fun Double?.known() = this != null && isFinite() && this >= 0
         val missing = buildList {
             if (!product.nameKnown || product.name.isBlank()) add("Name")
@@ -41,6 +41,6 @@ object GymManeImport {
         val serving = Serving.name(product)
         return JSONObject().put("gymmane", "gymmane-food").put("v", 1).apply { if (quick) put("mode", "quick") }.put("food", JSONObject()
             .put("name", foodName(product)).put("serving_name", serving).put("grams", amount)
-            .put("liquid", product.unit == QuantityUnit.ML).put(if (quick) "macros" else "per100", nutrients)).toString()
+            .put("liquid", product.unit == QuantityUnit.ML).put("per100", nutrients)).toString()
     }
 }

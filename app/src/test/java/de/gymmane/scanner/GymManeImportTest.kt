@@ -112,7 +112,7 @@ class GymManeImportTest {
         val noName = ProductJson.fromApi("""{"status":1,"product":{}}""", "123")
         assertFalse(noName.nameKnown)
     }
-    @Test fun `quick add sends selected portion totals while product import keeps base values`() {
+    @Test fun `quick add preserves per100 basis and selected consumed amount`() {
         for (amount in listOf(30.0, 100.0, 250.0, 500.0)) {
             for (unit in QuantityUnit.entries) {
                 val p = product.copy(servingAmount = amount, unit = unit,
@@ -121,17 +121,17 @@ class GymManeImportTest {
                 val quick = JSONObject(GymManeImport.serialize(p, quick = true))
                 assertEquals("quick", quick.getString("mode"))
                 val f = quick.getJSONObject("food")
-                assertFalse(f.has("per100"))
+                assertFalse(f.has("macros"))
                 assertEquals(amount, f.getDouble("grams"), 0.0)
                 assertEquals("1 Portion", f.getString("serving_name"))
                 assertEquals(unit == QuantityUnit.ML, f.getBoolean("liquid"))
-                val totals = f.getJSONObject("macros")
-                assertEquals(42.5 * amount / 100, totals.getDouble("kcal"), .000001)
-                assertEquals(1.2 * amount / 100, totals.getDouble("protein"), .000001)
-                assertEquals(6.5 * amount / 100, totals.getDouble("carbs"), .000001)
-                assertEquals(1.0 * amount / 100, totals.getDouble("fat"), .000001)
-                assertEquals(40 * amount / 100, totals.getDouble("sodium"), .000001)
-                assertEquals(3 * amount / 100, totals.getDouble("cholesterol"), .000001)
+                val totals = f.getJSONObject("per100")
+                assertEquals(42.5, totals.getDouble("kcal"), .000001)
+                assertEquals(1.2, totals.getDouble("protein"), .000001)
+                assertEquals(6.5, totals.getDouble("carbs"), .000001)
+                assertEquals(1.0, totals.getDouble("fat"), .000001)
+                assertEquals(40.0, totals.getDouble("sodium"), .000001)
+                assertEquals(3.0, totals.getDouble("cholesterol"), .000001)
                 assertEquals(0.0, totals.getDouble("fiber"), 0.0)
                 assertEquals(42.5, full.getJSONObject("per100").getDouble("kcal"), 0.0)
                 assertEquals(amount, full.getDouble("grams"), 0.0)
@@ -151,9 +151,9 @@ class GymManeImportTest {
         assertEquals(500.0, f.getDouble("grams"), 0.0)
         assertEquals("1 Portion", f.getString("serving_name"))
         assertTrue(f.getBoolean("liquid"))
-        assertFalse(f.has("per100"))
-        assertEquals(10.0, f.getJSONObject("macros").getDouble("kcal"), 0.0)
-        assertEquals(2.5, f.getJSONObject("macros").getDouble("carbs"), 0.0)
+        assertFalse(f.has("macros"))
+        assertEquals(2.0, f.getJSONObject("per100").getDouble("kcal"), 0.0)
+        assertEquals(0.5, f.getJSONObject("per100").getDouble("carbs"), 0.0)
         assertEquals(2.0, selected.per100.kcal!!, 0.0)
         for (amount in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
             try {

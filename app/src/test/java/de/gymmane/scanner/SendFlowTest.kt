@@ -71,7 +71,7 @@ class SendFlowTest {
         assertEquals(Screen.PRODUCT, vm.state.value.screen)
     }
 
-    @Test fun `quick correction stays quick and calculates selected portion totals`() = runTest(dispatcher) {
+    @Test fun `quick correction preserves base nutrition and selected amount`() = runTest(dispatcher) {
         vm.send(valid.copy(per100 = valid.per100.copy(protein = null)), quick = true)
         vm.editForSending()
         vm.save(valid.copy(servingAmount = 30.0)); advanceUntilIdle()
@@ -79,8 +79,8 @@ class SendFlowTest {
         assertEquals("quick", root.getString("mode"))
         val food = root.getJSONObject("food")
         assertEquals(30.0, food.getDouble("grams"), 0.0)
-        assertFalse(food.has("per100"))
-        assertEquals(30.0, food.getJSONObject("macros").getDouble("kcal"), .00001)
+        assertFalse(food.has("macros"))
+        assertEquals(100.0, food.getJSONObject("per100").getDouble("kcal"), .00001)
         vm.consumeSend(vm.state.value.pendingSend!!.id)
         vm.send(valid.copy(name = ""))
         vm.editForSending()

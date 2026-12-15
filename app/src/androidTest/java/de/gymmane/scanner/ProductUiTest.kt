@@ -86,7 +86,7 @@ class ProductUiTest {
         compose.onNodeWithText("1 glass · Preset · estimate").assertExists()
         compose.onNodeWithText("NUTRITION PER 100 ML").performScrollTo().assertExists()
     }
-    @Test fun originalPortionHasFullRowAndQuickExportsIts500mlTotals() {
+    @Test fun originalPortionHasFullRowAndQuickExports500mlWithBaseValues() {
         var payload = ""
         val p = Product("energy", name = "Fixture", unit = QuantityUnit.ML,
             servingAmount = 500.0, servingSource = ServingSource.OFF,
@@ -106,15 +106,15 @@ class ProductUiTest {
         compose.runOnIdle {
             val food = org.json.JSONObject(payload).getJSONObject("food")
             assertEquals(500.0, food.getDouble("grams"), 0.0)
-            assertFalse(food.has("per100"))
-            assertEquals(50.0, food.getJSONObject("macros").getDouble("kcal"), 0.0)
+            assertFalse(food.has("macros"))
+            assertEquals(10.0, food.getJSONObject("per100").getDouble("kcal"), 0.0)
         }
         choose(PortionKind.STANDARD)
         compose.onNodeWithText("Schnell eintragen").performClick()
         compose.runOnIdle {
             val food = org.json.JSONObject(payload).getJSONObject("food")
             assertEquals(100.0, food.getDouble("grams"), 0.0)
-            assertEquals(10.0, food.getJSONObject("macros").getDouble("kcal"), 0.0)
+            assertEquals(10.0, food.getJSONObject("per100").getDouble("kcal"), 0.0)
         }
     }
 }
