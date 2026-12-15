@@ -47,7 +47,7 @@ class ProductUiTest {
         }
     }
 
-    @Test fun unknownOFFTileIsVisibleAndQuickAddDoesNotRequireCustomAmount() {
+    @Test fun unknownOriginalTileAndQuickAddRequireSelectedAmount() {
         val restoration = StateRestorationTester(compose)
         var sent: Product? = null
         var quick = false
@@ -65,8 +65,10 @@ class ProductUiTest {
         compose.onNodeWithTag("send_portion").assertTextContains("30 g", substring = true)
         compose.onNodeWithText("Menge in g").performScrollTo().performTextClearance()
         compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
-        compose.onNodeWithText("Schnell eintragen: 100 g").performClick()
-        compose.runOnIdle { assertTrue(quick); assertEquals(p, sent) }
+        compose.onNodeWithText("Schnell eintragen").assertIsNotEnabled()
+        compose.onNodeWithText("Menge in g").performScrollTo().performTextReplacement("30")
+        compose.onNodeWithText("Schnell eintragen").performClick()
+        compose.runOnIdle { assertTrue(quick); assertEquals(30.0, sent!!.servingAmount!!, 0.0) }
     }
 
     @Test fun missingValuesCannotBeCopied() {
@@ -83,5 +85,36 @@ class ProductUiTest {
         choose(PortionKind.GLASS)
         compose.onNodeWithText("1 glass · Preset · estimate").assertExists()
         compose.onNodeWithText("NUTRITION PER 100 ML").performScrollTo().assertExists()
+    }
+    @Test fun originalPortionHasFullRowAndQuickExportsIts500mlTotals() {
+        var payload = ""
+        val p = Product("energy", name = "Fixture", unit = QuantityUnit.ML,
+            servingAmount = 500.0, servingSource = ServingSource.OFF,
+            per100 = Nutrients(10.0, 1.0, 2.0, 0.0))
+        compose.setContent { GymManeTheme {
+            ProductScreen(p, false, false, null, { _, _ -> }, {}, {}, {},
+                { selected, quick -> payload = GymManeImport.serialize(selected, quick) })
+        } }
+        val original = compose.onNodeWithTag("portion_option_ORIGINAL").fetchSemanticsNode().boundsInRoot
+        val standard = compose.onNodeWithTag("portion_option_STANDARD").fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle {
+            assertTrue(original.width > standard.width * 2)
+            assertTrue(original.bottom <= standard.top)
+        }
+        compose.onNodeWithText("OFF-Portion").assertDoesNotExist()
+        compose.onNodeWithText("Schnell eintragen").performClick()
+        compose.runOnIdle {
+            val food = org.json.JSONObject(payload).getJSONObject("food")
+            assertEquals(500.0, food.getDouble("grams"), 0.0)
+            assertFalse(food.has("per100"))
+            assertEquals(50.0, food.getJSONObject("macros").getDouble("kcal"), 0.0)
+        }
+        choose(PortionKind.STANDARD)
+        compose.onNodeWithText("Schnell eintragen").performClick()
+        compose.runOnIdle {
+            val food = org.json.JSONObject(payload).getJSONObject("food")
+            assertEquals(100.0, food.getDouble("grams"), 0.0)
+            assertEquals(10.0, food.getJSONObject("macros").getDouble("kcal"), 0.0)
+        }
     }
 }

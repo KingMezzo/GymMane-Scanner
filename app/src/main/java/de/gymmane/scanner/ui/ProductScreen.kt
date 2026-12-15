@@ -171,8 +171,8 @@ fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: St
                     color = Muted, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(bottom = 8.dp).testTag("send_portion"))
                 PrimaryButton(T.text("An GymMane senden"), { selectedForSend?.let { onSend(it, false) } }, Modifier.fillMaxWidth(), enabled = canSend, icon = Icons.AutoMirrored.Outlined.Send)
-                TextButton(onClick = { onSend(product, true) }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
-                    Text(T.format("Schnell eintragen: 100 %1\$s", product.unit.symbol), style = MaterialTheme.typography.labelLarge, color = Muted)
+                TextButton(onClick = { selectedForSend?.let { onSend(it, true) } }, enabled = canSend, modifier = Modifier.fillMaxWidth()) {
+                    Text(T.text("Nur Nährwerte senden"), style = MaterialTheme.typography.labelLarge, color = Muted)
                 }
             }
         }

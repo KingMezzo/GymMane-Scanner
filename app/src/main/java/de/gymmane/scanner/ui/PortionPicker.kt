@@ -50,7 +50,9 @@ internal fun PortionPicker(product: Product, presets: List<PortionPreset>, prese
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel(T.text("Portion auswählen"))
-        presets.chunked(3).forEach { row ->
+        val rows = presets.filter { it.kind == PortionKind.ORIGINAL }.map { listOf(it) } +
+            presets.filter { it.kind != PortionKind.ORIGINAL }.chunked(3)
+        rows.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { option ->
                     val active = option.kind == preset.kind
@@ -75,8 +77,8 @@ internal fun PortionPicker(product: Product, presets: List<PortionPreset>, prese
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Icon(icon, null, Modifier.size(20.dp), tint = if (active) Apricot else Muted)
-                            Text(T.text(if (option.kind == PortionKind.ORIGINAL && !product.manual)
-                                "OFF-Portion" else option.kind.label),
+                            Text(T.text(if (option.kind == PortionKind.ORIGINAL)
+                                Serving.DEFAULT_NAME else option.kind.label),
                                 style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
                             if (option.kind != PortionKind.CUSTOM) Text(option.amount?.let {
                                 (if (option.estimated) T.text("ca.") + " " else "") + T.number(it) + " " + product.unit.symbol
@@ -85,7 +87,7 @@ internal fun PortionPicker(product: Product, presets: List<PortionPreset>, prese
                         }
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(if (row.first().kind == PortionKind.ORIGINAL) 0 else 3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         Text(name + " · " + T.text(source), color = Muted, style = MaterialTheme.typography.bodySmall)
