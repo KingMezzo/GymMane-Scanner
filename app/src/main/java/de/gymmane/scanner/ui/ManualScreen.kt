@@ -93,7 +93,7 @@ fun ManualScreen(editing: Product?, initialBarcode: String, loading: Boolean, er
                         unit = if (ml) QuantityUnit.ML else QuantityUnit.G,
                         per100 = original.copy(kcal = parseNumber(kcal), protein = parseNumber(protein), carbs = parseNumber(carbs), fat = parseNumber(fat),
                             fiber = parseNumber(fiber), sugar = parseNumber(sugar), sodium = parseNumber(sodium)),
-                        perServing = Nutrients(), manual = true, nameKnown = true, fetchedAt = System.currentTimeMillis()))
+                        perServing = Nutrients(), servingSource = ServingSource.USER, manual = true, nameKnown = true, fetchedAt = System.currentTimeMillis()))
                 }
             }, Modifier.fillMaxWidth().animateItem(fadeInSpec = Motion.spec(), placementSpec = Motion.spec(Motion.Layout), fadeOutSpec = Motion.spec(Motion.Exit, true)), enabled = !loading, icon = Icons.Outlined.Check)
         }

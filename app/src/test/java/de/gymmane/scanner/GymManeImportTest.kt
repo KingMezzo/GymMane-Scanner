@@ -112,11 +112,54 @@ class GymManeImportTest {
         val noName = ProductJson.fromApi("""{"status":1,"product":{}}""", "123")
         assertFalse(noName.nameKnown)
     }
-    @Test fun `values only adds the quick mode and keeps the same food`() {
-        val full = JSONObject(GymManeImport.serialize(product))
-        val quick = JSONObject(GymManeImport.serialize(product, quick = true))
-        assertFalse(full.has("mode"))
-        assertEquals("quick", quick.getString("mode"))
-        assertEquals(full.getJSONObject("food").toString(), quick.getJSONObject("food").toString())
+    @Test fun `quick add preserves per100 basis and selected consumed amount`() {
+        for (amount in listOf(30.0, 100.0, 250.0, 500.0)) {
+            for (unit in QuantityUnit.entries) {
+                val p = product.copy(servingAmount = amount, unit = unit,
+                    per100 = product.per100.copy(sodium = .04, cholesterol = .003, fiber = 0.0))
+                val full = JSONObject(GymManeImport.serialize(p)).getJSONObject("food")
+                val quick = JSONObject(GymManeImport.serialize(p, quick = true))
+                assertEquals("quick", quick.getString("mode"))
+                val f = quick.getJSONObject("food")
+                assertFalse(f.has("macros"))
+                assertEquals(amount, f.getDouble("grams"), 0.0)
+                assertEquals("1 Portion", f.getString("serving_name"))
+                assertEquals(unit == QuantityUnit.ML, f.getBoolean("liquid"))
+                val totals = f.getJSONObject("per100")
+                assertEquals(42.5, totals.getDouble("kcal"), .000001)
+                assertEquals(1.2, totals.getDouble("protein"), .000001)
+                assertEquals(6.5, totals.getDouble("carbs"), .000001)
+                assertEquals(1.0, totals.getDouble("fat"), .000001)
+                assertEquals(40.0, totals.getDouble("sodium"), .000001)
+                assertEquals(3.0, totals.getDouble("cholesterol"), .000001)
+                assertEquals(0.0, totals.getDouble("fiber"), 0.0)
+                assertEquals(42.5, full.getJSONObject("per100").getDouble("kcal"), 0.0)
+                assertEquals(amount, full.getDouble("grams"), 0.0)
+            }
+        }
+    }
+    @Test fun `OFF 500 ml serving survives cache selection and quick import without double scaling`() {
+        val parsed = ProductJson.fromApi("""{"status":1,"product":{
+            "product_name":"Fixture","serving_size":"500 ml","serving_quantity":500,
+            "serving_quantity_unit":"ml","product_quantity_unit":"ml","nutriments":{
+            "energy-kcal_100g":2,"energy-kcal_serving":10,"proteins_100g":0,
+            "carbohydrates_100g":0.5,"fat_100g":0}}}""", "fixture")
+        val cached = ProductJson.decode(ProductJson.encode(parsed))
+        val original = Portions.options(cached).single { it.kind == Portions.defaultKind(cached) }
+        val selected = Portions.forExport(cached, Portions.resolve(original), "1 Portion")!!
+        val f = JSONObject(GymManeImport.serialize(selected, quick = true)).getJSONObject("food")
+        assertEquals(500.0, f.getDouble("grams"), 0.0)
+        assertEquals("1 Portion", f.getString("serving_name"))
+        assertTrue(f.getBoolean("liquid"))
+        assertFalse(f.has("macros"))
+        assertEquals(2.0, f.getJSONObject("per100").getDouble("kcal"), 0.0)
+        assertEquals(0.5, f.getJSONObject("per100").getDouble("carbs"), 0.0)
+        assertEquals(2.0, selected.per100.kcal!!, 0.0)
+        for (amount in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
+            try {
+                GymManeImport.serialize(selected.copy(servingAmount = amount), quick = true)
+                fail("Invalid selected amount must be rejected")
+            } catch (_: IncompleteGymManeFood) { }
+        }
     }
 }

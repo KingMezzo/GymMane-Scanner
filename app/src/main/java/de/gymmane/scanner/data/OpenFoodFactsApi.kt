@@ -32,7 +32,7 @@ class OpenFoodFactsApi(
         val localized = listOf(lang, "de").distinct()
         val url = baseUrl.newBuilder().addPathSegments("api/v2/product").addPathSegment("$barcode.json")
             .addQueryParameter("lc", lang)
-            .addQueryParameter("fields", (listOf("code", "product_name") + localized.map { "product_name_$it" } + listOf("brands", "categories") +
+            .addQueryParameter("fields", (listOf("code", "product_name") + localized.map { "product_name_$it" } + listOf("brands", "categories", "categories_tags") +
                 localized.map { "categories_tags_$it" } + listOf("categories_hierarchy", "image_front_url", "image_url", "serving_size", "serving_quantity",
                 "serving_quantity_unit", "quantity", "product_quantity", "product_quantity_unit", "packagings", "nutrition_data_per", "nutriments")).joinToString(","))
             .build()

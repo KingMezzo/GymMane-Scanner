@@ -21,6 +21,17 @@ class UpdateTests {
         .put("browser_download_url", "https://github.com/${UpdateConfig.REPOSITORY}/releases/download/v2.0.0/$name")
     private fun release(assets: JSONArray = JSONArray().put(asset())) = JSONObject().put("tag_name", "v2.0.0").put("body", "Release notes").put("assets", assets)
 
+    @Test fun automaticUpdatesAreUnavailableForDebugAndDevBuilds() {
+        assertFalse(UpdateConfig.automaticAllowed(true, "2.1.0"))
+        assertFalse(UpdateConfig.automaticAllowed(true, "2.1.0-dev"))
+        for (version in listOf("2.1.0-dev", "2.1.0-dev.1", "2.1.0-DEV-build", "invalid")) {
+            assertFalse(UpdateConfig.automaticAllowed(false, version))
+        }
+        assertTrue(UpdateConfig.automaticAllowed(false, "2.1.0"))
+        assertTrue(UpdateConfig.automaticAllowed(false, "2.1.0+build.1"))
+        assertTrue(UpdateConfig.automaticAllowed(false, "2.1.0-beta.1"))
+    }
+
     @Test fun numericVersionsDoNotUseLexicographicOrder() {
         assertTrue(v("v1.10.0") > v("1.9.99"))
         assertTrue(v("2.0.0") > v("1.10000.0"))

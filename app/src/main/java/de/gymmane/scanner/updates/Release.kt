@@ -41,6 +41,12 @@ object UpdateConfig {
     // The only OWNER/REPO configuration for API requests and asset URL validation.
     const val REPOSITORY = "KingMezzo/GymMane-Scanner"
     const val INTERVAL_MS = 24 * 60 * 60 * 1000L
+
+    fun automaticAllowed(debug: Boolean, versionName: String): Boolean {
+        if (debug) return false
+        val version = SemVer.parse(versionName) ?: return false
+        return version.pre.none { it.equals("dev", ignoreCase = true) || it.startsWith("dev-", ignoreCase = true) }
+    }
 }
 
 data class Release(val tag: String, val version: SemVer, val notes: String, val assetUrl: String, val size: Long, val digest: String?) {

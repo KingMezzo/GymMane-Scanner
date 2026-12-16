@@ -30,9 +30,12 @@ object Serving {
     }
 
     /** Only one explicit quantity is safe; multipacks need their own interpretation. */
+    fun hasAmbiguousQuantity(text: String?): Boolean = quantity.findAll(text.orEmpty()).count() > 1 ||
+        Regex("(?i)\\d\\s*[x×*]").containsMatchIn(text.orEmpty())
+
     fun parseQuantity(text: String?): Quantity? {
         val matches = quantity.findAll(text.orEmpty()).toList()
-        if (matches.size != 1 || Regex("(?i)\\d\\s*[x×*]").containsMatchIn(text.orEmpty())) return null
+        if (matches.size != 1 || hasAmbiguousQuantity(text)) return null
         val match = matches.single()
         return quantity(parseNumber(match.groupValues[1]), match.groupValues[2])
     }
