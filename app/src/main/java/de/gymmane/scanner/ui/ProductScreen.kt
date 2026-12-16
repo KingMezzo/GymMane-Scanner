@@ -166,10 +166,6 @@ fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: St
         }
         if (onSend != null) Surface(color = Background) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp)) {
-                if (amount != null) Text(
-                    T.format("Produktportion: %1\$s · %2\$s %3\$s", exportLabel, T.number(amount), product.unit.symbol),
-                    color = Muted, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(bottom = 8.dp).testTag("send_portion"))
                 PrimaryButton(T.text("An GymMane senden"), { selectedForSend?.let { onSend(it, false) } }, Modifier.fillMaxWidth(), enabled = canSend, icon = Icons.AutoMirrored.Outlined.Send)
                 TextButton(onClick = { selectedForSend?.let { onSend(it, true) } }, enabled = canSend, modifier = Modifier.fillMaxWidth()) {
                     Text(T.text("Nur Nährwerte senden"), style = MaterialTheme.typography.labelLarge, color = Muted)

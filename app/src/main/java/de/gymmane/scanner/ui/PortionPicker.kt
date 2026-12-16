@@ -84,13 +84,14 @@ internal fun PortionPicker(product: Product, presets: List<PortionPreset>, prese
                                 (if (option.estimated) T.text("ca.") + " " else "") + T.number(it) + " " + product.unit.symbol
                             } ?: T.text("Nicht angegeben"), color = Muted,
                                 style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                            if (active) Text(name + " · " + T.text(source), color = Muted,
+                                style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                         }
                     }
                 }
                 repeat(if (row.first().kind == PortionKind.ORIGINAL) 0 else 3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Text(name + " · " + T.text(source), color = Muted, style = MaterialTheme.typography.bodySmall)
         if (preset.kind.household) {
             AppTextField(count, onCount, T.text("Anzahl"), Modifier.width(120.dp), numeric = true,
                 isError = parseNumber(count)?.takeIf { it > 0 } == null)

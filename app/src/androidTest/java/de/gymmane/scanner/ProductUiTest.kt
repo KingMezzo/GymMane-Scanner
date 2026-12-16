@@ -62,7 +62,7 @@ class ProductUiTest {
         compose.onNodeWithText("Menge in g").performScrollTo().performTextReplacement("30")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("portion_option_CUSTOM").assertIsSelected()
-        compose.onNodeWithTag("send_portion").assertTextContains("30 g", substring = true)
+        compose.onNodeWithTag("send_portion").assertDoesNotExist()
         compose.onNodeWithText("Menge in g").performScrollTo().performTextClearance()
         compose.onNodeWithText("An GymMane senden").assertIsNotEnabled()
         compose.onNodeWithText("Schnell eintragen").assertIsNotEnabled()
