@@ -1,0 +1,5 @@
+Scanne den Barcode eines Lebensmittels und rufe Produktdaten von Open Food Facts ab. Prüfe und bearbeite die Nährwerte und sende den Eintrag über den Android-Teilen-Dialog an GymMane.
+
+Du kannst Lebensmittel auch manuell erfassen und gespeicherte Einträge im Verlauf öffnen. Bereits gespeicherte Einträge sind offline verfügbar. Für die Produktsuche ist eine Internetverbindung erforderlich.
+
+Für den Import wird GymMane ab Version 2.4 benötigt. GymMane Scanner ist ein unabhängiges Projekt und steht in keiner Verbindung zum GymMane-Projekt.
