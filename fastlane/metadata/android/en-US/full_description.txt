@@ -1,0 +1,5 @@
+Scan a food barcode and look up product information from Open Food Facts. Check and edit the nutrition values, then send the entry to GymMane using the Android share dialog.
+
+You can also enter food manually and reopen saved entries in your history. Saved entries are available offline. Product lookup requires an internet connection.
+
+Importing requires GymMane version 2.4 or newer. GymMane Scanner is an independent project and is not affiliated with the GymMane project.
