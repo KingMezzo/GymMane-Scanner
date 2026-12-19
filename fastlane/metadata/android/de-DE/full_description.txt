@@ -1,4 +1,4 @@
-Scanne den Barcode eines Lebensmittels und übernimm seine Nährwerte in GymMane. GymMane Scanner sucht Produktinformationen bei Open Food Facts und importiert die Produkte sie in GymMane's Kalorientracker.
+Scanne den Barcode eines Lebensmittels und übernimm seine Nährwerte in GymMane. GymMane Scanner sucht Produktinformationen bei Open Food Facts und importiert die Produkte in GymMane's Kalorientracker.
 
 <b>Funktionen</b>
 <ul><li>Barcodes mit der Kamera scannen oder manuell eingeben</li><li>Produktinformationen und Nährwerte prüfen und bearbeiten</li><li>Lebensmittel manuell erfassen und gespeicherte Einträge im Verlauf öffnen</li><li>Lebensmittel in GymMane importieren</li></ul>
