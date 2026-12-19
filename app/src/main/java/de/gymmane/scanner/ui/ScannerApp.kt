@@ -43,21 +43,24 @@ import de.gymmane.scanner.ui.theme.*
 import kotlinx.coroutines.launch
 
 @Composable
-fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel) {
+fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val updateState by updates.state.collectAsStateWithLifecycle()
-    UpdateInstallEffects(updates)
-    if (updateState.whatsNew) {
+    val updateState = if (updates != null) updates.state.collectAsStateWithLifecycle().value else null
+    if (updates != null) UpdateInstallEffects(updates)
+    if (updates != null && updateState?.whatsNew == true) {
         LaunchedEffect(Unit) { updates.markWhatsNewSeen() }
         WhatsNewScreen(updateState, updates::closeWhatsNew)
         return
     }
-    LaunchedEffect(updateState.status) {
-        if (state.screen != Screen.SETTINGS) updateState.status?.let { snackbar.showSnackbar(context.getString(it)) }
+    val updateStatus = updateState?.status
+    if (updateStatus != null) {
+        LaunchedEffect(updateStatus) {
+            if (state.screen != Screen.SETTINGS) snackbar.showSnackbar(context.getString(updateStatus))
+        }
     }
     val preferences = remember { ScannerSettings(context) }
     var onboarding by rememberSaveable { mutableStateOf(!preferences.onboardingComplete) }
@@ -155,11 +158,11 @@ fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel) {
                 Screen.SETTINGS -> SettingsScreen(preferences.language, state.autoSend, ::language, viewModel::setAutoSend,
                     { onboarding = true },
                     { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(de.gymmane.scanner.BuildConfig.REPOSITORY_URL))) },
-                    { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://world.openfoodfacts.org/terms-of-use"))) }, updates = { UpdateSettings(updates) })
+                    { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://world.openfoodfacts.org/terms-of-use"))) }, updates = { if (updates != null) UpdateSettings(updates) })
                 Screen.SCAN -> ScanScreen(state, onScan = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     viewModel.lookup(it)
-                }, onManual = { viewModel.manual() }, onRetry = { viewModel.lookup(state.lastBarcode) }, onDismiss = viewModel::clearError, active = updateState.offer == null)
+                }, onManual = { viewModel.manual() }, onRetry = { viewModel.lookup(state.lastBarcode) }, onDismiss = viewModel::clearError, active = updateState?.offer == null)
                 Screen.HISTORY -> HistoryScreen(state, viewModel::open, viewModel::delete, { viewModel.navigate(if (state.screen == Screen.SETTINGS) previousScreen else Screen.SCAN) })
                 Screen.PRODUCT -> state.product?.let { product ->
                     ProductScreen(product, state.cached, state.loading, state.error, copy,
@@ -172,7 +175,9 @@ fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel) {
             }
         }
     }
-    UpdateOffer(updates, allowed = !state.loading && state.pendingSend == null && state.screen != Screen.MANUAL && state.correction == null)
+    if (updates != null) {
+        UpdateOffer(updates, allowed = !state.loading && state.pendingSend == null && state.screen != Screen.MANUAL && state.correction == null)
+    }
     MotionDialog(state.correction?.let { it to state.correctionError }) { correction, motion -> AlertDialog(modifier = motion, containerColor = Surface, textContentColor = Muted, onDismissRequest = viewModel::dismissCorrection,
         title = { Text(T.text("Angaben für GymMane ergänzen")) },
         text = { Text(T.text(correction.second.orEmpty())) },

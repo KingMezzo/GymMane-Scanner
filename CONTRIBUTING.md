@@ -5,6 +5,12 @@ Everyone is welcome to contribute to GymMane Scanner!
 Whether it's a bug fix, a new feature, a translation
 or just an idea, your contribution is appreciated.
 
+## F-Droid build
+
+Pass `-Pfdroid=true` to the Gradle release build in CI to disable GitHub update checks,
+downloads and the in-app installer. The option keeps the same application ID and version.
+The default build still provides GitHub updates.
+
 ## Getting Started
 
 - Fork the repository.
