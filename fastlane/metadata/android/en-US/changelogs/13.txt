@@ -1,0 +1,1 @@
+- Prepared GymmaneScanner for f-droid release

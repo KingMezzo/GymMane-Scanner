@@ -13,8 +13,8 @@ android {
         applicationId = "de.gymmane.scanner"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "2.2.0"
+        versionCode = 13
+        versionName = "2.2.1"
         buildConfigField("String", "REPOSITORY_URL", "\"${providers.gradleProperty("scanner.repositoryUrl").getOrElse("")}\"")
         buildConfigField("boolean", "SELF_UPDATES_ENABLED", (!fdroidBuild).toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
