@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val fdroidBuild = providers.gradleProperty("fdroid").map { it.toBooleanStrict() }.getOrElse(false)
+
 android {
     namespace = "de.gymmane.scanner"
     compileSdk = 36
@@ -14,6 +16,7 @@ android {
         versionCode = 12
         versionName = "2.2.0"
         buildConfigField("String", "REPOSITORY_URL", "\"${providers.gradleProperty("scanner.repositoryUrl").getOrElse("")}\"")
+        buildConfigField("boolean", "SELF_UPDATES_ENABLED", (!fdroidBuild).toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
@@ -32,6 +35,10 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-dev"
         }
+    }
+    if (fdroidBuild) {
+        sourceSets.getByName("debug").manifest.srcFile("src/fdroid/AndroidManifest.xml")
+        sourceSets.getByName("release").manifest.srcFile("src/fdroid/AndroidManifest.xml")
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     testOptions { unitTests.isReturnDefaultValues = true }
