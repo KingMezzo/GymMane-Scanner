@@ -75,6 +75,7 @@
     <string name="text_save_and_share_with_gymmane">Speichern und an GymMane senden</string>
     <string name="text_save_food">Lebensmittel speichern</string>
     <string name="text_back_to_scanner">Zurück zum Scanner</string>
+    <string name="text_back_to_history">Zurück zum Verlauf</string>
     <string name="text_food">Lebensmittel</string>
     <string name="text_your_foods">Deine Lebensmittel</string>
     <string name="text_new_food">Neues Lebensmittel</string>
@@ -122,6 +123,7 @@
     <string name="text_copy">%1$s kopieren</string>
     <string name="text_copied">%1$s kopiert: %2$s</string>
     <string name="text_product_image">Produktbild: %1$s</string>
+    <string name="text_product_with_barcode">Produkt %1$s</string>
     <string name="text_serving_size_in">Portionsgröße in %1$s</string>
     <string name="text_delete_from_history">%1$s aus Verlauf löschen</string>
     <string name="text_and_its_manually_entered_values_will_be_removed_from_this_device">„%1$s“ wird mit deinen manuell eingegebenen Werten von diesem Gerät entfernt.</string>

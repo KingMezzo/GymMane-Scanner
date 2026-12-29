@@ -48,6 +48,22 @@ class GymManeImportTest {
         assertTrue(f.getBoolean("liquid"))
     }
 
+    @Test fun `a localized fallback replaces the default serving but preserves named servings`() {
+        val portions = listOf(
+            product,
+            product.copy(servingAmount = 50.0),
+            product.copy(servingAmount = 50.0, servingLabel = Serving.DEFAULT_NAME),
+        )
+        for (portion in portions) {
+            val json = GymManeImport.serialize(portion, defaultServingName = "1 serving")
+            assertEquals("1 serving", JSONObject(json).getJSONObject("food").getString("serving_name"))
+        }
+
+        val named = product.copy(servingAmount = 50.0, servingLabel = "1 slice")
+        val json = GymManeImport.serialize(named, defaultServingName = "1 serving")
+        assertEquals("1 slice", JSONObject(json).getJSONObject("food").getString("serving_name"))
+    }
+
     @Test fun `every known optional nutrient is included and mg conversion occurs once`() {
         val n = product.per100.copy(fiber = 0.0, sugar = 1.2, saturated = .4, trans = .01,
             monounsaturated = .2, polyunsaturated = .3, sodium = .0428, cholesterol = .003)

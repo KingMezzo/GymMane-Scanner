@@ -15,7 +15,7 @@ object GymManeImport {
         return (listOf(name) + missingBrands).filter(String::isNotBlank).joinToString(" · ")
     }
 
-    fun serialize(product: Product, quick: Boolean = false): String {
+    fun serialize(product: Product, quick: Boolean = false, defaultServingName: String = Serving.DEFAULT_NAME): String {
         // GymMane preselects its per100 input mode and fills the consumed amount from grams.
         val amount = product.servingAmount ?: 100.0
         val n = product.per100
@@ -38,7 +38,7 @@ object GymManeImport {
             optional("sodium", if (n.sodium.known()) n.sodium!! * 1000 else n.salt?.takeIf { it.known() }?.times(400))
             optional("cholesterol", n.cholesterol?.takeIf { it.known() }?.times(1000))
         }
-        val serving = Serving.name(product)
+        val serving = Serving.name(product).let { if (it == Serving.DEFAULT_NAME) defaultServingName else it }
         return JSONObject().put("gymmane", "gymmane-food").put("v", 1).apply { if (quick) put("mode", "quick") }.put("food", JSONObject()
             .put("name", foodName(product)).put("serving_name", serving).put("grams", amount)
             .put("liquid", product.unit == QuantityUnit.ML).put("per100", nutrients)).toString()

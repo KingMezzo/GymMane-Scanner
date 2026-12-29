@@ -33,7 +33,7 @@ fun HistoryScreen(state: UiState, onOpen: (Product) -> Unit, onDelete: (Product)
     var query by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf<Product?>(null) }
     val errorVisibility = rememberMotionVisibility(state.error != null)
-    val filtered = state.history.filter { query.isBlank() || "${it.name} ${it.brand.orEmpty()} ${it.barcode.orEmpty()} ${it.category.orEmpty()}".contains(query, ignoreCase = true) }
+    val filtered = state.history.filter { query.isBlank() || "${T.productName(it)} ${it.brand.orEmpty()} ${it.barcode.orEmpty()} ${it.category.orEmpty()}".contains(query, ignoreCase = true) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             TextField(query, { query = it.take(100) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), singleLine = true,
@@ -55,13 +55,14 @@ fun HistoryScreen(state: UiState, onOpen: (Product) -> Unit, onDelete: (Product)
             }
         }
         items(filtered, key = { it.id }) { product ->
+            val productName = T.productName(product)
             val interaction = remember(product.id) { MutableInteractionSource() }
             Surface(modifier = Modifier.animateItem(fadeInSpec = Motion.spec(), placementSpec = Motion.spec(Motion.Layout), fadeOutSpec = Motion.spec(Motion.Exit, true)).motionPress(interaction), interactionSource = interaction, onClick = { onOpen(product) }, color = Surface, shape = RoundedCornerShape(24.dp)) {
                 Row(Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     ProductImage(product, Modifier.size(64.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(product.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(productName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(product.brand ?: product.category ?: if (product.manual) T.text("Manuell eingetragen") else "Open Food Facts", style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val kcal = product.per100.kcal
                         Text(buildAnnotatedString {
@@ -71,7 +72,7 @@ fun HistoryScreen(state: UiState, onOpen: (Product) -> Unit, onDelete: (Product)
                             } else append(T.text("Kalorien nicht angegeben"))
                         }, style = MaterialTheme.typography.bodySmall, color = Apricot, modifier = Modifier.padding(top = 2.dp))
                     }
-                    IconButton(onClick = { deleting = product }) { Icon(Icons.Outlined.DeleteOutline, T.format("%1\$s aus Verlauf löschen", product.name), tint = Muted, modifier = Modifier.size(20.dp)) }
+                    IconButton(onClick = { deleting = product }) { Icon(Icons.Outlined.DeleteOutline, T.format("%1\$s aus Verlauf löschen", productName), tint = Muted, modifier = Modifier.size(20.dp)) }
                 }
             }
         }
@@ -82,7 +83,7 @@ fun HistoryScreen(state: UiState, onOpen: (Product) -> Unit, onDelete: (Product)
     }
     MotionDialog(deleting) { product, motion ->
         AlertDialog(modifier = motion, containerColor = Surface, textContentColor = Muted, onDismissRequest = { deleting = null }, title = { Text(T.text("Eintrag löschen?")) },
-            text = { Text(T.text(if (product.manual) "„${product.name}“ wird mit deinen manuell eingegebenen Werten von diesem Gerät entfernt." else "„${product.name}“ wird aus dem Offline-Verlauf entfernt. Du kannst es später erneut scannen.")) },
+            text = { Text(T.text(if (product.manual) "„${T.productName(product)}“ wird mit deinen manuell eingegebenen Werten von diesem Gerät entfernt." else "„${T.productName(product)}“ wird aus dem Offline-Verlauf entfernt. Du kannst es später erneut scannen.")) },
             confirmButton = { DialogConfirm(T.text("Löschen"), { onDelete(product); deleting = null }) },
             dismissButton = { DialogDismiss(T.text("Behalten")) { deleting = null } })
     }

@@ -101,7 +101,8 @@ fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel?) {
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(T.format("%1\$s kopiert: %2\$s", label, value), duration = SnackbarDuration.Short) }
     }
-    BackHandler(enabled = state.screen != Screen.SCAN || state.loading) { viewModel.navigate(if (state.screen == Screen.SETTINGS) previousScreen else Screen.SCAN) }
+    val goBack = { viewModel.back(previousScreen) }
+    BackHandler(enabled = state.screen != Screen.SCAN || state.loading, onBack = goBack)
     Scaffold(
         containerColor = Background,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -109,9 +110,9 @@ fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel?) {
             val inner = state.screen == Screen.PRODUCT || state.screen == Screen.MANUAL || state.screen == Screen.SETTINGS
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (inner) {
-                    RoundIconButton(Icons.AutoMirrored.Outlined.ArrowBack, T.text("Zurück zum Scanner")) {
-                        viewModel.navigate(if (state.screen == Screen.SETTINGS) previousScreen else Screen.SCAN)
-                    }
+                    val description = if (state.screen == Screen.PRODUCT && state.productBackScreen == Screen.HISTORY)
+                        T.text("Zurück zum Verlauf") else T.text("Zurück zum Scanner")
+                    RoundIconButton(Icons.AutoMirrored.Outlined.ArrowBack, description, goBack)
                 } else {
                     Box(Modifier.size(44.dp).background(Surface, CircleShape), contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.QrCodeScanner, null, tint = Apricot, modifier = Modifier.size(22.dp))
