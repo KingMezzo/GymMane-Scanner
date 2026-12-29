@@ -4,7 +4,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.test.platform.app.InstrumentationRegistry
+import de.gymmane.scanner.data.ProductJson
 import de.gymmane.scanner.domain.*
+import de.gymmane.scanner.ui.ManualScreen
 import de.gymmane.scanner.ui.ProductScreen
 import de.gymmane.scanner.ui.theme.GymManeTheme
 import de.gymmane.scanner.i18n.T
@@ -86,6 +88,29 @@ class ProductUiTest {
         compose.onNodeWithText("1 glass · Preset · estimate").assertExists()
         compose.onNodeWithText("NUTRITION PER 100 ML").performScrollTo().assertExists()
     }
+    @Test fun cachedProductWithoutNameUsesEnglishFallback() {
+        T.configure(InstrumentationRegistry.getInstrumentation().targetContext, "en")
+        val fetched = ProductJson.fromApi("""{"status":1,"product":{}}""", "2999999999991")
+        val cached = ProductJson.decode(ProductJson.encode(fetched))
+        compose.setContent { GymManeTheme { ProductScreen(cached, true, false, null, { _, _ -> }, {}, {}, {}) } }
+
+        compose.onNodeWithText("Product 2999999999991").assertIsDisplayed()
+    }
+
+    @Test fun calculatedValuesAreRoundedInEditorAndKeepPrecisionWhenUnchanged() {
+        T.configure(InstrumentationRegistry.getInstrumentation().targetContext, "en")
+        val product = Product("calculated", name = "Fixture", per100 = Nutrients(418.181818181818, 1.0, 2.0, 3.0))
+        var saved: Product? = null
+        compose.setContent { GymManeTheme { ManualScreen(product, "", false, null, { saved = it }, {}) } }
+
+        compose.onNodeWithText("418.1818").assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Save food"))
+        compose.onNodeWithText("Save food").performClick()
+        compose.runOnIdle {
+            assertEquals(product.per100, saved!!.per100)
+        }
+    }
+
     @Test fun originalPortionHasFullRowAndQuickExports500mlWithBaseValues() {
         var payload = ""
         val p = Product("energy", name = "Fixture", unit = QuantityUnit.ML,

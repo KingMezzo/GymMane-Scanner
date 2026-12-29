@@ -32,6 +32,8 @@ class SendFlowTest {
         vm.lookup(valid.id); advanceUntilIdle()
         assertEquals(Screen.PRODUCT, vm.state.value.screen)
         assertNull(vm.state.value.pendingSend)
+        vm.back()
+        assertEquals(Screen.SCAN, vm.state.value.screen)
     }
 
     @Test fun `auto on scan queues one handoff even for a cached product`() = runTest(dispatcher) {
@@ -43,11 +45,32 @@ class SendFlowTest {
         assertNull(vm.state.value.pendingSend)
     }
 
-    @Test fun `opening history and refreshing never auto sends`() = runTest(dispatcher) {
-        vm.setAutoSend(true); vm.open(valid); advanceUntilIdle()
+    @Test fun `refreshing a history product preserves the return to history and does not send`() = runTest(dispatcher) {
+        vm.setAutoSend(true)
+        vm.navigate(Screen.HISTORY)
+        vm.open(valid)
+        advanceUntilIdle()
         assertNull(vm.state.value.pendingSend)
-        vm.lookup(valid.id, refresh = true); advanceUntilIdle()
+        vm.lookup(valid.id, refresh = true)
+        advanceUntilIdle()
         assertNull(vm.state.value.pendingSend)
+        vm.navigate(Screen.SETTINGS)
+        vm.back(Screen.PRODUCT)
+        assertEquals(Screen.PRODUCT, vm.state.value.screen)
+        vm.back()
+        assertEquals(Screen.HISTORY, vm.state.value.screen)
+    }
+
+    @Test fun `saving edits to a history product preserves the return to history`() = runTest(dispatcher) {
+        vm.navigate(Screen.HISTORY)
+        vm.open(valid)
+        advanceUntilIdle()
+        vm.manual(valid)
+        vm.save(valid.copy(name = "Updated"))
+        advanceUntilIdle()
+        assertEquals(Screen.PRODUCT, vm.state.value.screen)
+        vm.back()
+        assertEquals(Screen.HISTORY, vm.state.value.screen)
     }
 
     @Test fun `manual send works with auto off and leaving cancels unconsumed handoff`() = runTest(dispatcher) {

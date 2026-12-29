@@ -66,7 +66,8 @@ fun ManualScreen(editing: Product?, initialBarcode: String, loading: Boolean, er
         item(key = "editor_9") {
             EditorField(T.text("Portionsgröße"), amount, {
                 amount = it.take(12)
-                if (editing != null && parseNumber(amount) != editing.servingAmount && serving == T.text(Serving.name(editing))) {
+                if (editing != null && parseNumber(unroundedInput(amount, editing.servingAmount)) != editing.servingAmount &&
+                    serving == T.text(Serving.name(editing))) {
                     serving = T.text(Serving.DEFAULT_NAME)
                 }
             }, true, if (ml) "ml" else "g", modifier = Modifier.animateItem(fadeInSpec = Motion.spec(), placementSpec = Motion.spec(Motion.Layout), fadeOutSpec = Motion.spec(Motion.Exit, true)))
@@ -82,17 +83,26 @@ fun ManualScreen(editing: Product?, initialBarcode: String, loading: Boolean, er
         if (errorVisibility.currentState || errorVisibility.targetState) item(key = "editor_15") { MotionError((formError ?: error)?.let(T::text), errorVisibility) }
         item(key = "editor_16") {
             PrimaryButton(if (loading) T.text("Wird gespeichert …") else if (forSending) T.text("Speichern und an GymMane senden") else T.text("Lebensmittel speichern"), {
-                val values = listOf(kcal, protein, carbs, fat, fiber, sugar, sodium)
-                formError = ManualEntry.validate(name, barcode, amount, values)
+                val kcalInput = unroundedInput(kcal, original.kcal)
+                val proteinInput = unroundedInput(protein, original.protein)
+                val carbsInput = unroundedInput(carbs, original.carbs)
+                val fatInput = unroundedInput(fat, original.fat)
+                val fiberInput = unroundedInput(fiber, original.fiber)
+                val sugarInput = unroundedInput(sugar, original.sugar)
+                val sodiumInput = unroundedInput(sodium, original.sodium)
+                val amountInput = unroundedInput(amount, editing?.servingAmount)
+                val values = listOf(kcalInput, proteinInput, carbsInput, fatInput, fiberInput, sugarInput, sodiumInput)
+                formError = ManualEntry.validate(name, barcode, amountInput, values)
                 if (formError == null) {
                     val normalized = Barcode.normalize(barcode)
                     val base = editing ?: Product(id = normalized ?: "manual:${UUID.randomUUID()}", name = name.trim())
                     onSave(base.copy(
                         barcode = normalized, name = name.trim(), category = category.trim().ifEmpty { null },
-                        servingLabel = Serving.label(serving), servingAmount = parseNumber(amount),
+                        servingLabel = Serving.label(serving), servingAmount = parseNumber(amountInput),
                         unit = if (ml) QuantityUnit.ML else QuantityUnit.G,
-                        per100 = original.copy(kcal = parseNumber(kcal), protein = parseNumber(protein), carbs = parseNumber(carbs), fat = parseNumber(fat),
-                            fiber = parseNumber(fiber), sugar = parseNumber(sugar), sodium = parseNumber(sodium)),
+                        per100 = original.copy(kcal = parseNumber(kcalInput), protein = parseNumber(proteinInput),
+                            carbs = parseNumber(carbsInput), fat = parseNumber(fatInput),
+                            fiber = parseNumber(fiberInput), sugar = parseNumber(sugarInput), sodium = parseNumber(sodiumInput)),
                         perServing = Nutrients(), servingSource = ServingSource.USER, manual = true, nameKnown = true, fetchedAt = System.currentTimeMillis()))
                 }
             }, Modifier.fillMaxWidth().animateItem(fadeInSpec = Motion.spec(), placementSpec = Motion.spec(Motion.Layout), fadeOutSpec = Motion.spec(Motion.Exit, true)), enabled = !loading, icon = Icons.Outlined.Check)
@@ -106,5 +116,10 @@ private fun EditorField(label: String, value: String, onValueChange: (String) ->
     AppTextField(value, onValueChange, label, modifier, numeric, unit, accent, enabled)
 }
 
-private fun editableNumber(value: Double): String = if (value.isFinite() && value >= 0)
-    java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', if (T.isEnglish) '.' else ',') else ""
+private fun editableNumber(value: Double): String = if (value.isFinite() && value >= 0) T.number(value) else ""
+
+private fun unroundedInput(text: String, original: Double?): String {
+    if (original == null || text.isEmpty()) return text
+    val initial = editableNumber(original)
+    return if (text.replace(',', '.') == initial.replace(',', '.')) original.toString() else text
+}

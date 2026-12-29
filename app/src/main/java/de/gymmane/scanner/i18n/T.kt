@@ -2,6 +2,7 @@ package de.gymmane.scanner.i18n
 
 import android.content.Context
 import android.content.res.Configuration
+import de.gymmane.scanner.domain.Product
 import de.gymmane.scanner.R
 import java.util.Locale
 
@@ -12,6 +13,9 @@ object T {
     fun number(value: Double): String = de.gymmane.scanner.domain.formatNumber(value).let {
         if (isEnglish) it.replace(',', '.') else it
     }
+    fun productName(product: Product): String = if (product.nameKnown) product.name
+        else format("Produkt %1\$s", product.barcode ?: product.id)
+
     fun configure(context: Context, code: String) {
         val config = Configuration(context.resources.configuration)
         config.setLocale(Locale.forLanguageTag(code))
@@ -94,6 +98,7 @@ object T {
         "Speichern und an GymMane senden" to R.string.text_save_and_share_with_gymmane,
         "Lebensmittel speichern" to R.string.text_save_food,
         "Zur\u00fcck zum Scanner" to R.string.text_back_to_scanner,
+        "Zur\u00fcck zum Verlauf" to R.string.text_back_to_history,
         "Lebensmittel" to R.string.text_food,
         "Deine Lebensmittel" to R.string.text_your_foods,
         "Neues Lebensmittel" to R.string.text_new_food,
@@ -141,6 +146,7 @@ object T {
         "%1\$s kopieren" to R.string.text_copy,
         "%1\$s kopiert: %2\$s" to R.string.text_copied,
         "Produktbild: %1\$s" to R.string.text_product_image,
+        "Produkt %1\$s" to R.string.text_product_with_barcode,
         "Portionsgr\u00f6\u00dfe in %1\$s" to R.string.text_serving_size_in,
         "%1\$s aus Verlauf l\u00f6schen" to R.string.text_delete_from_history,
         "\u201e%1\$s\u201c wird mit deinen manuell eingegebenen Werten von diesem Ger\u00e4t entfernt." to R.string.text_and_its_manually_entered_values_will_be_removed_from_this_device,
