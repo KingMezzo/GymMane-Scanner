@@ -8,6 +8,8 @@ import de.gymmane.scanner.domain.Barcode
 import de.gymmane.scanner.domain.Product
 import de.gymmane.scanner.domain.GymManeImport
 import de.gymmane.scanner.domain.IncompleteGymManeFood
+import de.gymmane.scanner.domain.Serving
+import de.gymmane.scanner.i18n.T
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.IOException
@@ -29,6 +31,7 @@ data class UiState(
     val correctionError: String? = null,
     val editingForSend: Boolean = false,
     val quickForSend: Boolean = false,
+    val productBackScreen: Screen = Screen.SCAN,
 )
 
 class ScannerViewModel(private val repository: ProductStore, private val settings: AutoSendSettings) : ViewModel() {
@@ -50,9 +53,20 @@ class ScannerViewModel(private val repository: ProductStore, private val setting
             editingForSend = false, pendingSend = null, correction = null, correctionError = null) }
     }
 
+    fun back(settingsPreviousScreen: Screen = Screen.SCAN) {
+        val current = state.value
+        navigate(when (current.screen) {
+            Screen.SETTINGS -> settingsPreviousScreen
+            Screen.PRODUCT -> current.productBackScreen
+            else -> Screen.SCAN
+        })
+    }
+
     fun lookup(value: String, refresh: Boolean = false) {
-        if (state.value.loading) return
-        val afterScan = state.value.screen == Screen.SCAN && !refresh
+        val current = state.value
+        if (current.loading) return
+        val afterScan = current.screen == Screen.SCAN && !refresh
+        val productBackScreen = if (current.screen == Screen.PRODUCT) current.productBackScreen else Screen.SCAN
         val barcode = Barcode.normalize(value)
         if (barcode == null) {
             mutableState.update { it.copy(lastBarcode = "", error = "Bitte einen gültigen EAN-8-, EAN-13- oder UPC-A-Code mit korrekter Prüfziffer eingeben.") }
@@ -62,7 +76,8 @@ class ScannerViewModel(private val repository: ProductStore, private val setting
         lookupJob = viewModelScope.launch {
             try {
                 val result = repository.lookup(barcode, refresh)
-                mutableState.update { it.copy(product = result.product, cached = result.cached, loading = false, screen = Screen.PRODUCT) }
+                mutableState.update { it.copy(product = result.product, cached = result.cached, loading = false,
+                    screen = Screen.PRODUCT, productBackScreen = productBackScreen) }
                 loadHistory()
                 if (afterScan && state.value.autoSend) send(result.product)
             } catch (e: CancellationException) { throw e }
@@ -79,6 +94,7 @@ class ScannerViewModel(private val repository: ProductStore, private val setting
 
     fun open(product: Product) {
         mutableState.update { it.copy(product = product, screen = Screen.PRODUCT, cached = true, error = null,
+            productBackScreen = Screen.HISTORY,
             pendingSend = null, correction = null, correctionError = null, editingForSend = false) }
         viewModelScope.launch {
             try { repository.save(product); loadHistory() }
@@ -90,6 +106,7 @@ class ScannerViewModel(private val repository: ProductStore, private val setting
     fun manual(edit: Product? = null) {
         lookupJob?.cancel()
         mutableState.update { it.copy(screen = Screen.MANUAL, editing = edit,
+            productBackScreen = if (it.screen == Screen.PRODUCT && edit != null) it.productBackScreen else Screen.SCAN,
             lastBarcode = if (edit == null && it.error != null) it.lastBarcode else "", error = null, loading = false,
             editingForSend = false, pendingSend = null, correction = null, correctionError = null) }
     }
@@ -125,7 +142,7 @@ class ScannerViewModel(private val repository: ProductStore, private val setting
 
     fun send(product: Product, quick: Boolean = false) {
         try {
-            val json = GymManeImport.serialize(product, quick)
+            val json = GymManeImport.serialize(product, quick, defaultServingName = T.text(Serving.DEFAULT_NAME))
             val request = PendingGymManeSend(++nextSendId, json)
             mutableState.update { it.copy(pendingSend = request, error = null,
                 correction = null, correctionError = null) }

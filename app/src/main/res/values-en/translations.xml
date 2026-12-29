@@ -75,6 +75,7 @@
     <string name="text_save_and_share_with_gymmane">Save and share with GymMane</string>
     <string name="text_save_food">Save food</string>
     <string name="text_back_to_scanner">Back to scanner</string>
+    <string name="text_back_to_history">Back to History</string>
     <string name="text_food">Food</string>
     <string name="text_your_foods">Your foods</string>
     <string name="text_new_food">New food</string>
@@ -122,6 +123,7 @@
     <string name="text_copy">Copy %1$s</string>
     <string name="text_copied">Copied %1$s: %2$s</string>
     <string name="text_product_image">Product image: %1$s</string>
+    <string name="text_product_with_barcode">Product %1$s</string>
     <string name="text_serving_size_in">Serving size in %1$s</string>
     <string name="text_delete_from_history">Delete %1$s from history</string>
     <string name="text_and_its_manually_entered_values_will_be_removed_from_this_device">“%1$s” and its manually entered values will be removed from this device.</string>

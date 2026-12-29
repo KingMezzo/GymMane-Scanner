@@ -46,7 +46,7 @@ fun ProductImage(product: Product, modifier: Modifier = Modifier) {
         }.build()
     }
     Surface(modifier, color = Field, shape = RoundedCornerShape(24.dp)) {
-        if (source != null) SubcomposeAsyncImage(model = request, contentDescription = T.format("Produktbild: %1\$s", product.name),
+        if (source != null) SubcomposeAsyncImage(model = request, contentDescription = T.format("Produktbild: %1\$s", T.productName(product)),
             contentScale = ContentScale.Fit, modifier = Modifier.padding(12.dp),
             loading = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) } },
             error = { MissingImage() })
@@ -67,6 +67,7 @@ private fun MissingImage() {
 
 @Composable
 fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: String?, onCopy: (String, String) -> Unit, onRefresh: () -> Unit, onScan: () -> Unit, onEdit: () -> Unit, onSend: ((Product, Boolean) -> Unit)? = null) {
+    val productName = T.productName(product)
     val presets = remember(product) { Portions.options(product) }
     var selectedKind by rememberSaveable(product.id, product.fetchedAt) { mutableStateOf(Portions.defaultKind(product).name) }
     var countText by rememberSaveable(product.id, product.fetchedAt) { mutableStateOf("1") }
@@ -92,11 +93,11 @@ fun ProductScreen(product: Product, cached: Boolean, loading: Boolean, error: St
                     ProductImage(product, Modifier.size(84.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         product.brand?.let { SectionLabel(it) }
-                        Text(product.name, style = MaterialTheme.typography.headlineSmall)
+                        Text(productName, style = MaterialTheme.typography.headlineSmall)
                         if (cached) Text(T.text("Offline gespeichert"), color = Sage, style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(top = 4.dp).background(Sage.copy(alpha = .14f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
                     }
-                    FilledIconButton(onClick = { onCopy(T.text("Name"), product.name) }, modifier = Modifier.size(40.dp),
+                    FilledIconButton(onClick = { onCopy(T.text("Name"), productName) }, modifier = Modifier.size(40.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(containerColor = Surface, contentColor = Muted)) {
                         Icon(Icons.Outlined.ContentCopy, T.text("Name kopieren"), modifier = Modifier.size(17.dp))
                     }
