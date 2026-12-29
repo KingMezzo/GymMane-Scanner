@@ -46,8 +46,16 @@ class ScannerViewModel(private val repository: ProductStore, private val setting
 
     fun navigate(screen: Screen) {
         lookupJob?.cancel()
-        mutableState.update { it.copy(screen = screen, loading = false, error = null, editing = null,
-            editingForSend = false, pendingSend = null, correction = null, correctionError = null) }
+        mutableState.update {
+            val betweenManualAndSettings = (it.screen == Screen.MANUAL && screen == Screen.SETTINGS) ||
+                (it.screen == Screen.SETTINGS && screen == Screen.MANUAL)
+            if (betweenManualAndSettings) {
+                it.copy(screen = screen, loading = false)
+            } else {
+                it.copy(screen = screen, loading = false, error = null, editing = null,
+                    editingForSend = false, pendingSend = null, correction = null, correctionError = null)
+            }
+        }
     }
 
     fun lookup(value: String, refresh: Boolean = false) {

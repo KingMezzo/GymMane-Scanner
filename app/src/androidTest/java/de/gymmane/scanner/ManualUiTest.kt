@@ -2,11 +2,19 @@ package de.gymmane.scanner
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.viewModelScope
+import androidx.test.platform.app.InstrumentationRegistry
+import de.gymmane.scanner.data.ProductStore
+import de.gymmane.scanner.data.ScannerSettings
 import de.gymmane.scanner.domain.Product
 import de.gymmane.scanner.domain.Nutrients
 import de.gymmane.scanner.domain.QuantityUnit
+import de.gymmane.scanner.i18n.T
 import de.gymmane.scanner.ui.ManualScreen
+import de.gymmane.scanner.ui.ScannerApp
+import de.gymmane.scanner.ui.ScannerViewModel
 import de.gymmane.scanner.ui.theme.GymManeTheme
+import kotlinx.coroutines.cancel
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +40,38 @@ class ManualUiTest {
             assertEquals(0.0, saved!!.per100.fat!!, 0.0)
             assertNull(saved!!.per100.sodium)
             assertNull(saved!!.barcode)
+        }
+    }
+
+    @Test fun settingsRoundTripKeepsUnsavedEdits() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settings = ScannerSettings(context)
+        val onboardingComplete = settings.onboardingComplete
+        val food = Product("manual:test", name = "Saved name", manual = true)
+        val store = object : ProductStore {
+            override suspend fun history() = listOf(food)
+            override suspend fun lookup(barcode: String, refresh: Boolean) = error("Unexpected lookup")
+            override suspend fun save(product: Product) = Unit
+            override suspend fun delete(product: Product) = Unit
+        }
+        val viewModel = ScannerViewModel(store, settings)
+        try {
+            settings.onboardingComplete = true
+            T.configure(context, "en")
+            viewModel.manual(food)
+            compose.setContent { GymManeTheme { ScannerApp(viewModel, updates = null) } }
+
+            compose.onNodeWithText("Name *").performTextReplacement("Unsaved name")
+            compose.onNodeWithContentDescription("Settings").performClick()
+            compose.onNodeWithText("Settings").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Back to scanner").performClick()
+
+            compose.onNodeWithText("Edit food").assertIsDisplayed()
+            compose.onNodeWithText("Unsaved name").assertIsDisplayed()
+        } finally {
+            viewModel.viewModelScope.cancel()
+            T.configure(context, "de")
+            settings.onboardingComplete = onboardingComplete
         }
     }
 
