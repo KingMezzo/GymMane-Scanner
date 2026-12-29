@@ -4,6 +4,7 @@ import de.gymmane.scanner.updates.*
 import de.gymmane.scanner.i18n.T
 import de.gymmane.scanner.data.ScannerSettings
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -50,6 +51,10 @@ fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel?) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val updateState = if (updates != null) updates.state.collectAsStateWithLifecycle().value else null
+    var previousScreen by rememberSaveable { mutableStateOf(Screen.SCAN) }
+    val manualFormState = if (state.screen == Screen.MANUAL ||
+        (state.screen == Screen.SETTINGS && previousScreen == Screen.MANUAL)
+    ) rememberSaveableStateHolder() else null
     if (updates != null) UpdateInstallEffects(updates)
     if (updates != null && updateState?.whatsNew == true) {
         LaunchedEffect(Unit) { updates.markWhatsNewSeen() }
@@ -64,10 +69,10 @@ fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel?) {
     }
     val preferences = remember { ScannerSettings(context) }
     var onboarding by rememberSaveable { mutableStateOf(!preferences.onboardingComplete) }
-    var previousScreen by rememberSaveable { mutableStateOf(Screen.SCAN) }
     fun language(code: String) {
-        if (code == preferences.language) return
+        val previousLanguage = preferences.language
         preferences.language = code
+        if (code == previousLanguage) return
         T.configure(context, code)
         (context as? android.app.Activity)?.recreate()
     }
@@ -170,8 +175,10 @@ fun ScannerApp(viewModel: ScannerViewModel, updates: UpdateViewModel?) {
                         { product.barcode?.let { viewModel.lookup(it, refresh = true) } },
                         { viewModel.navigate(if (state.screen == Screen.SETTINGS) previousScreen else Screen.SCAN) }, { viewModel.manual(product) }, onSend = { product, quick -> viewModel.send(product, quick) })
                 }
-                Screen.MANUAL -> ManualScreen(state.editing, state.lastBarcode, state.loading, state.error, viewModel::save,
-                    { viewModel.navigate(if (state.screen == Screen.SETTINGS) previousScreen else Screen.SCAN) }, forSending = state.editingForSend)
+                Screen.MANUAL -> manualFormState?.SaveableStateProvider(Screen.MANUAL.name) {
+                    ManualScreen(state.editing, state.lastBarcode, state.loading, state.error, viewModel::save,
+                        { viewModel.navigate(Screen.SCAN) }, forSending = state.editingForSend)
+                }
             }
             }
         }

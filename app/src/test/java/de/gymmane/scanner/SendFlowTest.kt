@@ -80,6 +80,19 @@ class SendFlowTest {
         assertNull(vm.state.value.pendingSend)
     }
 
+    @Test fun `settings preserves a food being edited until the form is closed`() = runTest(dispatcher) {
+        vm.manual(valid)
+        vm.navigate(Screen.SETTINGS)
+        vm.navigate(Screen.MANUAL)
+
+        assertEquals(Screen.MANUAL, vm.state.value.screen)
+        assertEquals(valid, vm.state.value.editing)
+
+        vm.navigate(Screen.SCAN)
+        vm.manual()
+        assertNull(vm.state.value.editing)
+    }
+
     @Test fun `missing data blocks clipboard handoff until user edits and saves`() = runTest(dispatcher) {
         result = valid.copy(per100 = valid.per100.copy(protein = null))
         vm.setAutoSend(true); vm.lookup(valid.id); advanceUntilIdle()
@@ -97,6 +110,8 @@ class SendFlowTest {
     @Test fun `quick correction preserves base nutrition and selected amount`() = runTest(dispatcher) {
         vm.send(valid.copy(per100 = valid.per100.copy(protein = null)), quick = true)
         vm.editForSending()
+        vm.navigate(Screen.SETTINGS)
+        vm.navigate(Screen.MANUAL)
         vm.save(valid.copy(servingAmount = 30.0)); advanceUntilIdle()
         val root = org.json.JSONObject(vm.state.value.pendingSend!!.json)
         assertEquals("quick", root.getString("mode"))
