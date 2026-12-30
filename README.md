@@ -9,6 +9,10 @@
 
 [![Download latest APK](https://img.shields.io/badge/DOWNLOAD-LATEST%20APK-238636?style=for-the-badge&logo=android&logoColor=white)](../../releases/latest)
 
+[<img src="https://f-droid.org/badge/get-it-on.png"
+    alt="Get it on F-Droid"
+    height="80">](https://f-droid.org/packages/GymMane-Scanner)
+
 <p align="center">
   <img src="screenshots/scan.png" width="220" />
   <img src="screenshots/import.png" width="220" />
